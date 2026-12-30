@@ -11,33 +11,16 @@ import dev.cdh.enchainer.model.StructureStats;
 import dev.cdh.enchainer.model.Theme;
 import dev.cdh.enchainer.render.DiagramRenderer;
 import dev.cdh.enchainer.render.GraphicsSink;
+import module java.desktop;
 
-import javax.swing.JComponent;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseWheelEvent;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Point2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import static java.lang.Math.*;
+import static dev.cdh.enchainer.ui.I18n.tr;
 
 /**
  * Interactive RNA 2D canvas: wheel zoom, rubber-band zoom window, panning,
@@ -69,6 +52,30 @@ public final class CanvasPanel extends JComponent {
     public static final String MODE_JUNCTION = "Junction";
     public static final String MODE_BRANCH = "Branch";
     public static final List<String> SELECTION_MODES = List.of(MODE_AUTO, MODE_RESIDUE, MODE_PAIR, MODE_HELIX, MODE_JUNCTION, MODE_BRANCH);
+
+    /**
+     * Localized label of a forced-selection mode.
+     */
+    public static String modeLabel(String mode) {
+        return switch (mode == null ? MODE_AUTO : mode) {
+            case MODE_RESIDUE -> tr("Residue", "残基");
+            case MODE_PAIR -> tr("Base pair", "碱基对");
+            case MODE_HELIX -> tr("Helix", "螺旋");
+            case MODE_JUNCTION -> tr("Junction", "连接区");
+            case MODE_BRANCH -> tr("Branch", "分支");
+            default -> tr("Auto", "自动");
+        };
+    }
+
+    /**
+     * Maps a localized combo-box label back to its internal mode key.
+     */
+    public static String modeForKey(String label) {
+        for (String mode : SELECTION_MODES) {
+            if (modeLabel(mode).equals(label)) return mode;
+        }
+        return MODE_AUTO;
+    }
 
     private final Host host;
     private RnaStructure structure;
@@ -103,6 +110,14 @@ public final class CanvasPanel extends JComponent {
     private double rotateBaseValue;
     private double rotateLastAngle;
     private double rotateAccum;
+
+    private boolean resizePending;
+    private boolean resizing;
+    private int resizeJunctionId;
+    private double resizePivotX;
+    private double resizePivotY;
+    private double resizeStartDistance;
+    private double resizeStartScale;
 
     private int lastClickResidue = -1;
     private long lastClickTime = 0L;
@@ -164,6 +179,8 @@ public final class CanvasPanel extends JComponent {
         this.tool = tool == null ? Tool.SELECT : tool;
         rotatePending = false;
         rotating = false;
+        resizePending = false;
+        resizing = false;
         updateCursor();
         repaint();
     }
@@ -172,6 +189,10 @@ public final class CanvasPanel extends JComponent {
         this.selectionMode = selectionMode == null ? MODE_AUTO : selectionMode;
         this.lastClickResidue = -1;
         this.clickLevel = 0;
+    }
+
+    public String getSelectionMode() {
+        return selectionMode;
     }
 
     public void zoomIn() {
@@ -238,7 +259,9 @@ public final class CanvasPanel extends JComponent {
         return (worldY - viewY) * scale;
     }
 
-    /** Package-private test hook: the current screen position of a residue centre. */
+    /**
+     * Package-private test hook: the current screen position of a residue centre.
+     */
     Point residueScreenPoint(int residue) {
         if (structure == null || layout == null || residue < 0 || residue >= structure.length()) return null;
         return new Point((int) round(screenX(layout.x(residue))), (int) round(screenY(layout.y(residue))));
@@ -285,7 +308,7 @@ public final class CanvasPanel extends JComponent {
         g.fillRect(0, 0, getWidth(), getHeight());
         g.setColor(Ui.MUTED);
         g.setFont(Ui.font(16, Font.BOLD));
-        String text = "Select or create an RNA structure to begin";
+        String text = tr("Select or create an RNA structure to begin", "请选择一个或新建一个 RNA 结构开始");
         FontMetrics fm = g.getFontMetrics();
         g.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, getHeight() / 2);
     }
@@ -298,7 +321,7 @@ public final class CanvasPanel extends JComponent {
         Color muted = Theme.mix(ink, background, 0.38);
         Color accent = light ? Ui.ACCENT : new Color(0x5EEAD4);
         String title = structure.name();
-        String subtitle = StructureStats.of(structure).summary();
+        String subtitle = I18n.statsSummary(StructureStats.of(structure));
         Font titleFont = Ui.font(19, Font.BOLD);
         Font subFont = Ui.font(11, Font.PLAIN);
         FontMetrics tfm = g.getFontMetrics(titleFont);
@@ -321,9 +344,7 @@ public final class CanvasPanel extends JComponent {
         g.drawString(clip(subtitle, sfm, panelW - 40), x + 24, y + 44);
 
         if (getWidth() > 760) {
-            String hint = tool == Tool.ROTATE
-                    ? "Drag a branch to rotate it around its parent junction"
-                    : "Wheel: zoom   ·   Drag empty space: zoom window   ·   Right-drag: pan   ·   Shift-click: multi-select";
+            String hint = tool == Tool.ROTATE ? tr("Drag a branch to rotate · Drag inside a loop to rotate · Shift-drag a loop to resize its ring", "拖拽分支旋转 · 在环内拖拽旋转圆环 · Shift-拖拽圆环调整大小") : tr("Wheel: zoom   ·   Drag empty space: zoom window   ·   Right-drag: pan   ·   Shift-click: multi-select", "滚轮：缩放   ·   空白处拖拽：框选缩放   ·   右键拖拽：平移   ·   Shift-单击：多选");
             Font hintFont = Ui.font(10, Font.PLAIN);
             g.setFont(hintFont);
             FontMetrics hfm = g.getFontMetrics();
@@ -333,7 +354,7 @@ public final class CanvasPanel extends JComponent {
             g.drawString(hint, hx, hy);
         }
         if (!selection.isEmpty()) {
-            String badge = selection.size() == 1 ? "1 object selected" : selection.size() + " objects selected";
+            String badge = I18n.isChinese() ? "已选择 " + selection.size() + " 个对象" : selection.size() == 1 ? "1 object selected" : selection.size() + " objects selected";
             Font badgeFont = Ui.font(10, Font.BOLD);
             g.setFont(badgeFont);
             FontMetrics bfm = g.getFontMetrics();
@@ -378,8 +399,7 @@ public final class CanvasPanel extends JComponent {
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 24));
         g.fill(zoomRect);
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 210));
-        g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f,
-                new float[]{6f, 4f}, 0f));
+        g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, new float[]{6f, 4f}, 0f));
         g.draw(zoomRect);
     }
 
@@ -433,11 +453,10 @@ public final class CanvasPanel extends JComponent {
             case MODE_RESIDUE -> "R:" + residue;
             case MODE_PAIR -> partner >= 0 ? "P:" + min(residue, partner) : "R:" + residue;
             case MODE_HELIX -> h >= 0 ? "H:" + h : null;
-            case MODE_JUNCTION -> directJunction >= 0 ? "J:" + directJunction
-                    : (h >= 0 ? "J:" + index.helix(h).childJunctionId : null);
-            case MODE_BRANCH -> h >= 0 ? "BR:" + h
-                    : (directJunction >= 0 && index.junction(directJunction).parentHelixId >= 0
-                    ? "BR:" + index.junction(directJunction).parentHelixId : null);
+            case MODE_JUNCTION ->
+                    directJunction >= 0 ? "J:" + directJunction : (h >= 0 ? "J:" + index.helix(h).childJunctionId : null);
+            case MODE_BRANCH ->
+                    h >= 0 ? "BR:" + h : (directJunction >= 0 && index.junction(directJunction).parentHelixId >= 0 ? "BR:" + index.junction(directJunction).parentHelixId : null);
             default -> null;
         };
     }
@@ -460,7 +479,7 @@ public final class CanvasPanel extends JComponent {
             lastClickResidue = -1;
             clickLevel = 0;
             if (key == null) {
-                host.setStatus("That residue does not belong to the requested selection type.");
+                host.setStatus(tr("That residue does not belong to the requested selection type.", "该残基不属于所要求的对象类型。"));
                 return;
             }
         }
@@ -475,8 +494,7 @@ public final class CanvasPanel extends JComponent {
             next.add(key);
             host.setSelection(next);
         }
-        host.setStatus("Selected " + describeKey(key) + ". " + (MODE_AUTO.equals(selectionMode)
-                ? "Click the same residue again to climb to its parent." : ""));
+        host.setStatus(tr("Selected ", "已选择 ") + describeKey(key) + "。" + (MODE_AUTO.equals(selectionMode) ? tr("Click the same residue again to climb to its parent.", "再次点击同一残基可逐级选择其父对象。") : ""));
     }
 
     private String describeKey(String key) {
@@ -484,29 +502,23 @@ public final class CanvasPanel extends JComponent {
         try {
             int id = Integer.parseInt(key.substring(key.indexOf(':') + 1));
             return switch (key.substring(0, key.indexOf(':'))) {
-                case "R" -> "residue " + (id + 1) + " (" + structure.sequence().charAt(id) + ")";
+                case "R" -> tr("residue ", "残基 ") + (id + 1) + " (" + structure.sequence().charAt(id) + ")";
                 case "P" -> {
                     int partner = index.partnerOf(id);
                     int left = min(id, partner);
                     int right = max(id, partner);
-                    yield "base pair " + (left + 1) + "–" + (right + 1) + " ("
-                            + structure.sequence().charAt(left) + "–" + structure.sequence().charAt(right) + ")";
+                    yield tr("base pair ", "碱基对 ") + (left + 1) + "–" + (right + 1) + " (" + structure.sequence().charAt(left) + "–" + structure.sequence().charAt(right) + ")";
                 }
                 case "H" -> {
                     Helix h = index.helix(id);
-                    yield "helix H" + id + " · " + h.pairCount() + " bp · residues " + (h.outerLeft + 1) + "–" + (h.innerLeft + 1)
-                            + " paired with " + (h.innerRight + 1) + "–" + (h.outerRight + 1);
+                    yield tr("helix H", "螺旋 H") + id + " · " + h.pairCount() + " bp · " + tr("residues ", "残基 ") + (h.outerLeft + 1) + "–" + (h.innerLeft + 1) + tr(" paired with ", " 与 ") + (h.innerRight + 1) + "–" + (h.outerRight + 1);
                 }
                 case "J" -> {
                     Junction j = index.junction(id);
-                    yield "junction J" + id + " · " + j.type + " · " + j.residues.size() + " unpaired nt · "
-                            + j.childHelices.size() + " child helices";
+                    yield tr("junction J", "连接区 J") + id + " · " + j.type + " · " + j.residues.size() + tr(" unpaired nt · ", " 个未配对核苷酸 · ") + j.childHelices.size() + tr(" child helices", " 个子螺旋");
                 }
-                case "BR" -> {
-                    Helix h = index.helix(id);
-                    yield "branch from helix H" + id + " · " + index.branchHelixIds(id).size() + " helices · "
-                            + index.branchResidues(id).size() + " residues";
-                }
+                case "BR" ->
+                        tr("branch from helix H", "来自螺旋 H") + id + " 的分支 · " + index.branchHelixIds(id).size() + tr(" helices · ", " 个螺旋 · ") + index.branchResidues(id).size() + tr(" residues", " 个残基");
                 default -> key;
             };
         } catch (RuntimeException ex) {
@@ -522,29 +534,30 @@ public final class CanvasPanel extends JComponent {
         StructureIndex index = structure.index();
         int r = hoverResidue;
         StringBuilder b = new StringBuilder();
-        b.append("Residue ").append(r + 1).append(" · ").append(structure.sequence().charAt(r));
+        b.append(tr("Residue ", "残基 ")).append(r + 1).append(" · ").append(structure.sequence().charAt(r));
         int partner = index.partnerOf(r);
         int h = index.helixOfResidue(r);
         if (partner >= 0) {
             int left = min(r, partner);
             int right = max(r, partner);
-            b.append(" · ").append(BasePair.pairClass(structure.sequence().charAt(left), structure.sequence().charAt(right)))
-                    .append(" pair with residue ").append(partner + 1);
-            b.append(h >= 0 ? " · helix H" + h : " · pseudoknot / crossing link");
+            b.append(" · ").append(BasePair.pairClass(structure.sequence().charAt(left), structure.sequence().charAt(right))).append(tr(" pair with residue ", " 配对残基 ")).append(partner + 1);
+            b.append(h >= 0 ? tr(" · helix H", " · 螺旋 H") + h : tr(" · pseudoknot / crossing link", " · 假结 / 交叉连接"));
         } else {
             int j = index.junctionOfResidue(r);
-            if (j >= 0) b.append(" · unpaired · ").append(index.junction(j).type).append(" J").append(j);
+            if (j >= 0)
+                b.append(tr(" · unpaired · ", " · 未配对 · ")).append(I18n.junctionType(index.junction(j).type)).append(" J").append(j);
         }
         host.setStatus(b.toString());
     }
 
     private String defaultHint() {
-        if (tool == Tool.ROTATE) return "Move tool: drag a helix branch around its parent junction, or drag inside a loop to rotate that junction.";
-        return "Click a residue to select it; click it again to climb to its pair, helix, junction and branch. Shift-click adds to the selection.";
+        if (tool == Tool.ROTATE)
+            return tr("Move tool: drag a helix branch around its parent junction, drag inside a loop to rotate it, or Shift-drag a loop to resize its ring.", "移动工具：拖拽螺旋分支绕父连接区旋转，在环内拖拽可旋转圆环，Shift-拖拽圆环可调整大小。");
+        return tr("Click a residue to select it; click it again to climb to its pair, helix, junction and branch. Shift-click adds to the selection.", "单击残基进行选择；再次点击可逐级选择碱基对、螺旋、连接区和分支。Shift-单击可加入多选。");
     }
 
     public String describeSelectionSummary() {
-        if (structure == null || selection.isEmpty()) return "No selection";
+        if (structure == null || selection.isEmpty()) return tr("No selection", "未选择对象");
         return describeKey(selection.iterator().next()) + (selection.size() > 1 ? " (+" + (selection.size() - 1) + " more)" : "");
     }
 
@@ -560,6 +573,8 @@ public final class CanvasPanel extends JComponent {
         pendingResidue = -1;
         rotatePending = false;
         rotating = false;
+        resizePending = false;
+        resizing = false;
         gestureBegan = false;
         updateCursor();
     }
@@ -589,7 +604,81 @@ public final class CanvasPanel extends JComponent {
         rotateAccum = 0.0;
         rotatePending = true;
         rotating = false;
+        resizePending = false;
+        resizing = false;
         gestureBegan = false;
+    }
+
+    private void prepareJunctionRotation(int junctionId, Point screenPoint) {
+        StructureIndex index = structure.index();
+        if (junctionId < 0 || junctionId >= index.junctions().size()) return;
+        LayoutResult.JunctionGeometry jg = layout.junction(junctionId);
+        if (jg == null) return;
+        Point2D.Double world = screenToWorld(screenPoint);
+        rotateKind = 1;
+        rotateTargetId = junctionId;
+        rotatePivotX = jg.cx();
+        rotatePivotY = jg.cy();
+        rotateBaseValue = structure.layoutModel().junctionAngle(junctionId);
+        rotateLastAngle = atan2(world.y - rotatePivotY, world.x - rotatePivotX);
+        rotateAccum = 0.0;
+        rotatePending = true;
+        rotating = false;
+        resizePending = false;
+        resizing = false;
+        gestureBegan = false;
+    }
+
+    private void prepareResize(int junctionId, Point screenPoint) {
+        StructureIndex index = structure.index();
+        if (junctionId < 0 || junctionId >= index.junctions().size()) return;
+        LayoutResult.JunctionGeometry jg = layout.junction(junctionId);
+        if (jg == null) return;
+        Point2D.Double world = screenToWorld(screenPoint);
+        resizeJunctionId = junctionId;
+        resizePivotX = jg.cx();
+        resizePivotY = jg.cy();
+        resizeStartDistance = Math.max(1e-3, hypot(world.x - jg.cx(), world.y - jg.cy()));
+        resizeStartScale = structure.layoutModel().junctionScale(junctionId);
+        resizePending = true;
+        resizing = false;
+        rotatePending = false;
+        rotating = false;
+        gestureBegan = false;
+    }
+
+    /**
+     * Junction addressed by a drag: residue → its helix's parent junction, otherwise the smallest loop containing the point.
+     */
+    private int junctionAt(Point screenPoint, int hitResidue) {
+        StructureIndex index = structure.index();
+        if (hitResidue >= 0) {
+            int h = index.helixOfResidue(hitResidue);
+            if (h >= 0) return index.helix(h).parentJunctionId;
+            return index.junctionOfResidue(hitResidue);
+        }
+        Point2D.Double world = screenToWorld(screenPoint);
+        int best = -1;
+        double bestRadius = Double.MAX_VALUE;
+        double tolerance = 7.0 / Math.max(0.04, scale);
+        for (LayoutResult.JunctionGeometry jg : layout.junctions().values()) {
+            double d = hypot(world.x - jg.cx(), world.y - jg.cy());
+            if (d <= jg.radius() + tolerance && jg.radius() < bestRadius) {
+                best = jg.id();
+                bestRadius = jg.radius();
+            }
+        }
+        return best;
+    }
+
+    private void updateResize(Point screenPoint) {
+        Point2D.Double world = screenToWorld(screenPoint);
+        double distance = hypot(world.x - resizePivotX, world.y - resizePivotY);
+        double factor = distance / resizeStartDistance;
+        double scaleValue = Math.clamp(resizeStartScale * factor, LayoutModel.MIN_JUNCTION_SCALE, LayoutModel.MAX_JUNCTION_SCALE);
+        LayoutModel model = structure.layoutModel().copy();
+        model.setJunctionScale(resizeJunctionId, scaleValue);
+        host.previewLayout(model);
     }
 
     private void updateRotation(Point screenPoint) {
@@ -630,6 +719,8 @@ public final class CanvasPanel extends JComponent {
             pendingResidue = -1;
             rotatePending = false;
             rotating = false;
+            resizePending = false;
+            resizing = false;
             gestureBegan = false;
             zoomRectActive = false;
             activeButton = e.getButton();
@@ -640,8 +731,17 @@ public final class CanvasPanel extends JComponent {
             }
             if (e.getButton() != MouseEvent.BUTTON1) return;
             int hit = hitTest(e.getPoint());
-            if (tool == Tool.ROTATE && hit >= 0) {
-                prepareRotation(hit, e.getPoint());
+            if (tool == Tool.ROTATE) {
+                int junction = junctionAt(e.getPoint(), hit);
+                if (e.isShiftDown() && junction >= 0) {
+                    prepareResize(junction, e.getPoint());
+                } else if (hit >= 0) {
+                    prepareRotation(hit, e.getPoint());
+                } else if (junction >= 0) {
+                    prepareJunctionRotation(junction, e.getPoint());
+                } else {
+                    zoomRectActive = true;
+                }
             } else if (hit >= 0) {
                 pendingResidue = hit;
             } else {
@@ -663,6 +763,19 @@ public final class CanvasPanel extends JComponent {
                 return;
             }
             if (!movedEnough && pressPoint.distance(e.getPoint()) > 3.0) movedEnough = true;
+            if (resizePending || resizing) {
+                if (!movedEnough) return;
+                if (!gestureBegan) {
+                    gestureBegan = true;
+                    resizing = true;
+                    resizePending = false;
+                    autoFit = false;
+                    host.beginLayoutGesture();
+                }
+                updateResize(e.getPoint());
+                lastPoint = e.getPoint();
+                return;
+            }
             if (rotatePending || rotating) {
                 if (!movedEnough) return;
                 if (!gestureBegan) {
@@ -704,7 +817,25 @@ public final class CanvasPanel extends JComponent {
                 pressPoint = null;
                 updateCursor();
                 host.finishLayoutGesture();
-                host.setStatus("Branch rotated. Use Undo Layout (Ctrl+Alt+Z) to revert.");
+                host.setStatus(tr("Branch rotated. Use Undo Layout (Ctrl+Alt+Z) to revert.", "分支已旋转。可按 Ctrl+Alt+Z 撤销布局操作。"));
+                repaint();
+                return;
+            }
+            if (resizing) {
+                resizing = false;
+                resizePending = false;
+                gestureBegan = false;
+                pressPoint = null;
+                updateCursor();
+                host.finishLayoutGesture();
+                host.setStatus(tr("Ring J" + resizeJunctionId + " resized. Use Undo Layout (Ctrl+Alt+Z) to revert.", "圆环 J" + resizeJunctionId + " 已调整大小。可按 Ctrl+Alt+Z 撤销布局操作。"));
+                repaint();
+                return;
+            }
+            if (resizePending) {
+                resizePending = false;
+                pressPoint = null;
+                updateCursor();
                 repaint();
                 return;
             }
@@ -782,6 +913,6 @@ public final class CanvasPanel extends JComponent {
         viewX = (minX + maxX) / 2.0 - getWidth() / (2.0 * scale);
         viewY = (minY + maxY) / 2.0 - (72.0 + availH / 2.0) / scale;
         autoFit = false;
-        host.setStatus("Zoomed into selection region.");
+        host.setStatus(tr("Zoomed into selection region.", "已缩放到所选区域。"));
     }
 }

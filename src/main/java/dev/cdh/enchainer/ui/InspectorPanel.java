@@ -41,10 +41,11 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static dev.cdh.enchainer.ui.I18n.tr;
 
 import static java.lang.Math.clamp;
 
@@ -58,10 +59,10 @@ public final class InspectorPanel extends JPanel {
 
     // Style tab
     private final JLabel scopeKicker = Ui.label("EDITING", 9, Font.BOLD, Ui.ACCENT);
-    private final JLabel scopeTitle = Ui.label("Whole structure", 14, Font.BOLD, Ui.TEXT);
+    private final JLabel scopeTitle = Ui.label(tr("Whole structure", "整个结构"), 14, Font.BOLD, Ui.TEXT);
     private final JLabel scopeDetail = Ui.label("", 11, Font.PLAIN, Ui.MUTED);
     private final JComboBox<String> presetCombo = new JComboBox<>(ThemeFactory.presetNames().toArray(String[]::new));
-    private final JButton applyPresetButton = Ui.primaryButton("Apply", null, null);
+    private final JButton applyPresetButton = Ui.primaryButton(tr("Apply", "应用"), null, null);
     private final ColorButton fillBtn = new ColorButton(new Color(0x64748B));
     private final ColorButton strokeBtn = new ColorButton(new Color(0x334155));
     private final ColorButton backboneBtn = new ColorButton(new Color(0x94A3B8));
@@ -77,20 +78,24 @@ public final class InspectorPanel extends JPanel {
     private final JLabel radiusValue = valueLabel("4.8");
     private final JLabel fontValue = valueLabel("10.2");
     private final JLabel detailValue = valueLabel("5 · Full");
-    private final JCheckBox lettersBox = new JCheckBox("Residue letters");
-    private final JCheckBox numbersBox = new JCheckBox("Residue numbers");
-    private final JButton resetStyleButton = Ui.secondaryButton("Reset whole theme", null, null);
-    private final JButton copyThemeButton = Ui.secondaryButton("Copy theme to collection", null, null);
+    private final JCheckBox lettersBox = new JCheckBox(tr("Residue letters", "残基字母"));
+    private final JCheckBox numbersBox = new JCheckBox(tr("Residue numbers", "残基编号"));
+    private final JButton resetStyleButton = Ui.secondaryButton(tr("Reset whole theme", "重置整个主题"), null, null);
+    private final JButton copyThemeButton = Ui.secondaryButton(tr("Copy theme to collection", "复制主题到集合"), null, null);
     private final Map<JSlider, Integer> gestureIds = new HashMap<>();
     private final Map<JSlider, Boolean> gestureActive = new HashMap<>();
-    private final Set<JSlider> sliders = new LinkedHashSet<>();
 
     // Layout tab
-    private final JLabel rotationTargetLabel = Ui.label("No rotatable selection", 13, Font.BOLD, Ui.TEXT);
+    private final JLabel rotationTargetLabel = Ui.label(tr("No rotatable selection", "没有可旋转的选择"), 13, Font.BOLD, Ui.TEXT);
     private final JLabel rotationValueLabel = Ui.label("", 11, Font.PLAIN, Ui.MUTED);
     private final JButton rotateMinus = Ui.secondaryButton("−15°", null, null);
     private final JButton rotatePlus = Ui.secondaryButton("+15°", null, null);
-    private final JButton resetBranchButton = Ui.secondaryButton("Reset", null, null);
+    private final JButton resetBranchButton = Ui.secondaryButton(tr("Reset", "重置"), null, null);
+    private final JLabel ringTargetLabel = Ui.label(tr("No ring selected", "未选择圆环"), 13, Font.BOLD, Ui.TEXT);
+    private final JLabel ringValueLabel = Ui.label("", 11, Font.PLAIN, Ui.MUTED);
+    private final JSlider ringSlider = slider(50, 250, 100);
+    private final JButton resetRingButton = Ui.secondaryButton(tr("Reset", "重置"), null, null);
+    private boolean ringGestureActive;
 
     // Analysis tab
     private final JPanel statsGrid = new JPanel(new GridLayout(2, 2, 8, 8));
@@ -117,17 +122,17 @@ public final class InspectorPanel extends JPanel {
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
-        header.add(Ui.sectionLabel("Inspector"), BorderLayout.WEST);
-        JLabel hint = Ui.label("Every change is undoable", 10, Font.PLAIN, Ui.FAINT);
+        header.add(Ui.sectionLabel(tr("Inspector", "检查器")), BorderLayout.WEST);
+        JLabel hint = Ui.label(tr("Every change is undoable", "所有修改都可以撤销"), 10, Font.PLAIN, Ui.FAINT);
         header.add(hint, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
         tabs.setFont(Ui.font(12, Font.BOLD));
         tabs.setBorder(BorderFactory.createLineBorder(Ui.BORDER, 1, true));
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 40);
-        tabs.addTab("Style", styleTab());
-        tabs.addTab("Layout", layoutTab());
-        tabs.addTab("Analysis", analysisTab());
+        tabs.addTab(tr("Style", "样式"), styleTab());
+        tabs.addTab(tr("Layout", "布局"), layoutTab());
+        tabs.addTab(tr("Analysis", "分析"), analysisTab());
         add(tabs, BorderLayout.CENTER);
 
         wireStyleEvents();
@@ -159,7 +164,7 @@ public final class InspectorPanel extends JPanel {
         JPanel preset = new JPanel();
         preset.setOpaque(false);
         preset.setLayout(new BoxLayout(preset, BoxLayout.Y_AXIS));
-        preset.add(Ui.sectionLabel("Theme preset (whole structure)"));
+        preset.add(Ui.sectionLabel(tr("Theme preset (whole structure)", "主题预设（整个结构）")));
         JPanel presetRow = new JPanel(new BorderLayout(6, 0));
         presetRow.setOpaque(false);
         presetCombo.setFont(Ui.font(12, Font.PLAIN));
@@ -171,7 +176,8 @@ public final class InspectorPanel extends JPanel {
         presetRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         preset.add(presetRow);
         preset.add(Box.createVerticalStrut(4));
-        JLabel presetHint = smallHint("Applies the palette, background and geometry defaults to the whole structure.");
+        JLabel presetHint = smallHint(tr("Applies the palette, background and geometry defaults to the whole structure.",
+                "将配色、背景和几何默认值应用到整个结构。"));
         preset.add(presetHint);
         content.add(preset, gc);
         gc.gridy++;
@@ -179,15 +185,15 @@ public final class InspectorPanel extends JPanel {
         JPanel colours = new JPanel();
         colours.setOpaque(false);
         colours.setLayout(new BoxLayout(colours, BoxLayout.Y_AXIS));
-        colours.add(Ui.sectionLabel("Colours"));
+        colours.add(Ui.sectionLabel(tr("Colours", "颜色")));
         Ui.RoundedPanel colourCard = new Ui.RoundedPanel(Ui.SURFACE, Ui.BORDER, 13);
         colourCard.setLayout(new BoxLayout(colourCard, BoxLayout.Y_AXIS));
         colourCard.setBorder(new EmptyBorder(7, 9, 7, 9));
-        colourCard.add(colourRow("Fill", fillBtn));
-        colourCard.add(colourRow("Outline", strokeBtn));
-        colourCard.add(colourRow("Backbone", backboneBtn));
-        colourCard.add(colourRow("Base pair", pairBtn));
-        colourCard.add(colourRow("Label", labelBtn));
+        colourCard.add(colourRow(tr("Fill", "填充"), fillBtn));
+        colourCard.add(colourRow(tr("Outline", "描边"), strokeBtn));
+        colourCard.add(colourRow(tr("Backbone", "骨架"), backboneBtn));
+        colourCard.add(colourRow(tr("Base pair", "碱基对"), pairBtn));
+        colourCard.add(colourRow(tr("Label", "标签"), labelBtn));
         colourCard.setAlignmentX(LEFT_ALIGNMENT);
         colours.add(colourCard);
         content.add(colours, gc);
@@ -196,21 +202,21 @@ public final class InspectorPanel extends JPanel {
         JPanel geometry = new JPanel();
         geometry.setOpaque(false);
         geometry.setLayout(new BoxLayout(geometry, BoxLayout.Y_AXIS));
-        geometry.add(Ui.sectionLabel("Geometry"));
-        geometry.add(sliderBlock("Line width", lineValue, lineSlider));
+        geometry.add(Ui.sectionLabel(tr("Geometry", "几何")));
+        geometry.add(sliderBlock(tr("Line width", "线宽"), lineValue, lineSlider));
         geometry.add(Box.createVerticalStrut(4));
-        geometry.add(sliderBlock("Base-pair width", pairWidthValue, pairWidthSlider));
+        geometry.add(sliderBlock(tr("Base-pair width", "碱基对线宽"), pairWidthValue, pairWidthSlider));
         geometry.add(Box.createVerticalStrut(4));
-        geometry.add(sliderBlock("Residue size", radiusValue, radiusSlider));
+        geometry.add(sliderBlock(tr("Residue size", "残基大小"), radiusValue, radiusSlider));
         geometry.add(Box.createVerticalStrut(4));
-        geometry.add(sliderBlock("Label size", fontValue, fontSlider));
+        geometry.add(sliderBlock(tr("Label size", "标签字号"), fontValue, fontSlider));
         content.add(geometry, gc);
         gc.gridy++;
 
         JPanel detail = new JPanel();
         detail.setOpaque(false);
         detail.setLayout(new BoxLayout(detail, BoxLayout.Y_AXIS));
-        detail.add(Ui.sectionLabel("Detail"));
+        detail.add(Ui.sectionLabel(tr("Detail", "细节")));
         JPanel checks = new JPanel(new GridLayout(1, 2, 4, 0));
         checks.setOpaque(false);
         checks.setAlignmentX(LEFT_ALIGNMENT);
@@ -221,8 +227,9 @@ public final class InspectorPanel extends JPanel {
         checks.add(numbersBox);
         detail.add(checks);
         detail.add(Box.createVerticalStrut(2));
-        detail.add(sliderBlock("Detail level", detailValue, detailSlider));
-        detail.add(smallHint("1 minimal · 2 clean backbone · 3 letters · 4 letters + numbers · 5 full"));
+        detail.add(sliderBlock(tr("Detail level", "细节级别"), detailValue, detailSlider));
+        detail.add(smallHint(tr("1 minimal · 2 clean backbone · 3 letters · 4 letters + numbers · 5 full",
+                "1 极简 · 2 干净骨架 · 3 字母 · 4 字母 + 编号 · 5 完整")));
         content.add(detail, gc);
         gc.gridy++;
 
@@ -246,13 +253,12 @@ public final class InspectorPanel extends JPanel {
         JPanel intro = new JPanel();
         intro.setOpaque(false);
         intro.setLayout(new BoxLayout(intro, BoxLayout.Y_AXIS));
-        intro.add(Ui.sectionLabel("Automatic layout"));
-        intro.add(wrapHint("Every junction is laid out as a circle and child helices fan out in non-overlapping wedges. "
-                + "Use manual rotation to refine a branch without losing that arrangement."));
+        intro.add(Ui.sectionLabel(tr("Automatic layout", "自动布局")));
+        intro.add(wrapHint(tr("Every junction is laid out as a circle and child helices fan out in non-overlapping wedges. "
+                + "Use manual rotation to refine a branch without losing that arrangement.",
+                "每个连接区按圆环布局，子螺旋彼此错开。可以用手动旋转微调分支，而不会破坏自动布局。")));
         intro.add(Box.createVerticalStrut(8));
-        JButton resetLayout = Ui.primaryButton("Reset manual layout", Icons.of("reset", 15, Color.WHITE), e -> {
-            app.resetManualLayout();
-        });
+        JButton resetLayout = Ui.primaryButton(tr("Reset manual layout", "重置手动布局"), Icons.of("reset", 15, Color.WHITE), _ -> app.resetManualLayout());
         resetLayout.setAlignmentX(LEFT_ALIGNMENT);
         intro.add(resetLayout);
         content.add(intro, gc);
@@ -261,7 +267,7 @@ public final class InspectorPanel extends JPanel {
         JPanel target = new JPanel();
         target.setOpaque(false);
         target.setLayout(new BoxLayout(target, BoxLayout.Y_AXIS));
-        target.add(Ui.sectionLabel("Rotate selection"));
+        target.add(Ui.sectionLabel(tr("Rotate selection", "旋转所选对象")));
         Ui.RoundedPanel card = new Ui.RoundedPanel(Ui.SURFACE, Ui.BORDER, 13);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(11, 11, 11, 11));
@@ -282,20 +288,54 @@ public final class InspectorPanel extends JPanel {
         buttons.add(resetBranchButton);
         card.add(buttons);
         card.add(Box.createVerticalStrut(7));
-        card.add(wrapHint("Drag a helix branch in Move mode to rotate it around its parent junction. "
-                + "Drag inside a loop to rotate its child branches."));
+        card.add(wrapHint(tr("Drag a helix branch in Move mode to rotate it around its parent junction. "
+                + "Drag inside a loop to rotate its child branches.",
+                "在移动模式下拖拽螺旋分支，使其绕父连接区旋转；在环内拖拽可旋转其子分支。")));
         target.add(card);
         content.add(target, gc);
+        gc.gridy++;
+
+        JPanel ring = new JPanel();
+        ring.setOpaque(false);
+        ring.setLayout(new BoxLayout(ring, BoxLayout.Y_AXIS));
+        ring.add(Ui.sectionLabel(tr("Ring size", "圆环大小")));
+        Ui.RoundedPanel ringCard = new Ui.RoundedPanel(Ui.SURFACE, Ui.BORDER, 13);
+        ringCard.setLayout(new BoxLayout(ringCard, BoxLayout.Y_AXIS));
+        ringCard.setBorder(new EmptyBorder(11, 11, 11, 11));
+        ringTargetLabel.setAlignmentX(LEFT_ALIGNMENT);
+        ringValueLabel.setAlignmentX(LEFT_ALIGNMENT);
+        ringCard.add(ringTargetLabel);
+        ringCard.add(Box.createVerticalStrut(8));
+        ringSlider.setAlignmentX(LEFT_ALIGNMENT);
+        ringSlider.setToolTipText(tr("Scale the selected loop relative to its automatic radius", "按自动半径的比例缩放所选圆环"));
+        ringCard.add(sliderBlock(tr("Radius", "半径"), ringValueLabel, ringSlider));
+        JPanel ringButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        ringButtons.setOpaque(false);
+        ringButtons.setAlignmentX(LEFT_ALIGNMENT);
+        resetRingButton.setFont(Ui.font(11, Font.PLAIN));
+        ringButtons.add(resetRingButton);
+        ringCard.add(ringButtons);
+        ringCard.add(Box.createVerticalStrut(6));
+        ringCard.add(wrapHint(tr("Select a loop, junction, helix or residue. Drag the slider or Shift-drag a loop in Move mode. "
+                + "100% is the automatic radius; the range is 50%–250%.",
+                "请选择圆环、连接区、螺旋或残基。拖动滑杆，或在移动模式下 Shift-拖拽圆环。100% 为自动半径，范围 50%–250%。")));
+        ring.add(ringCard);
+        content.add(ring, gc);
         gc.gridy++;
 
         JPanel tips = new JPanel();
         tips.setOpaque(false);
         tips.setLayout(new BoxLayout(tips, BoxLayout.Y_AXIS));
-        tips.add(Ui.sectionLabel("Canvas controls"));
-        tips.add(tip("Move tool", "Switch from Select to Move in the canvas toolbar, then drag a branch."));
-        tips.add(tip("Zoom window", "In Select mode, drag on empty canvas to zoom into that rectangle."));
-        tips.add(tip("Pan & zoom", "Right-drag or middle-drag pans. The mouse wheel zooms around the pointer."));
-        tips.add(tip("History", "Ctrl+Alt+Z undoes layout moves; Ctrl+Alt+Y redoes them. Theme history uses Ctrl+Z / Ctrl+Y."));
+        tips.add(Ui.sectionLabel(tr("Canvas controls", "画布操作")));
+        tips.add(tip(tr("Move tool", "移动工具"), tr("Switch from Select to Move, then drag a branch to rotate it, drag inside a loop to rotate it, "
+                + "or Shift-drag a loop to resize its ring.",
+                "切换到移动工具后，拖拽分支可旋转，在环内拖拽可旋转整个圆环，Shift-拖拽圆环可调整大小。")));
+        tips.add(tip(tr("Zoom window", "框选缩放"), tr("In Select mode, drag on empty canvas to zoom into that rectangle.",
+                "在选择模式下，于空白画布拖拽可缩放到该矩形区域。")));
+        tips.add(tip(tr("Pan & zoom", "平移与缩放"), tr("Right-drag or middle-drag pans. The mouse wheel zooms around the pointer.",
+                "右键或中键拖拽可平移；滚轮围绕指针缩放。")));
+        tips.add(tip(tr("History", "历史"), tr("Ctrl+Alt+Z undoes layout moves; Ctrl+Alt+Y redoes them. Theme history uses Ctrl+Z / Ctrl+Y.",
+                "Ctrl+Alt+Z/Y 撤销/重做布局；主题历史使用 Ctrl+Z/Y。")));
         content.add(tips, gc);
         gc.gridy++;
         content.add(Box.createVerticalGlue(), gbc(gc.gridy));
@@ -320,7 +360,7 @@ public final class InspectorPanel extends JPanel {
         JPanel composition = new JPanel();
         composition.setOpaque(false);
         composition.setLayout(new BoxLayout(composition, BoxLayout.Y_AXIS));
-        composition.add(Ui.sectionLabel("Base composition"));
+        composition.add(Ui.sectionLabel(tr("Base composition", "碱基组成")));
         compositionBar.setAlignmentX(LEFT_ALIGNMENT);
         compositionBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 16));
         composition.add(compositionBar);
@@ -334,7 +374,7 @@ public final class InspectorPanel extends JPanel {
         JPanel pairCard = new JPanel();
         pairCard.setOpaque(false);
         pairCard.setLayout(new BoxLayout(pairCard, BoxLayout.Y_AXIS));
-        pairCard.add(Ui.sectionLabel("Base-pair classes"));
+        pairCard.add(Ui.sectionLabel(tr("Base-pair classes", "碱基对类型")));
         pairBarsPanel.setOpaque(false);
         pairBarsPanel.setLayout(new BoxLayout(pairBarsPanel, BoxLayout.Y_AXIS));
         pairBarsPanel.setAlignmentX(LEFT_ALIGNMENT);
@@ -345,8 +385,8 @@ public final class InspectorPanel extends JPanel {
         JPanel junctions = new JPanel();
         junctions.setOpaque(false);
         junctions.setLayout(new BoxLayout(junctions, BoxLayout.Y_AXIS));
-        junctions.add(Ui.sectionLabel("Junction inventory"));
-        junctions.add(smallHint("Click a region to highlight it on the canvas."));
+        junctions.add(Ui.sectionLabel(tr("Junction inventory", "连接区列表")));
+        junctions.add(smallHint(tr("Click a region to highlight it on the canvas.", "单击区域可在画布中高亮显示。")));
         junctions.add(Box.createVerticalStrut(4));
         junctionListPanel.setOpaque(false);
         junctionListPanel.setLayout(new BoxLayout(junctionListPanel, BoxLayout.Y_AXIS));
@@ -358,7 +398,7 @@ public final class InspectorPanel extends JPanel {
         JPanel helices = new JPanel();
         helices.setOpaque(false);
         helices.setLayout(new BoxLayout(helices, BoxLayout.Y_AXIS));
-        helices.add(Ui.sectionLabel("Helix inventory"));
+        helices.add(Ui.sectionLabel(tr("Helix inventory", "螺旋列表")));
         helices.add(Box.createVerticalStrut(4));
         helixListPanel.setOpaque(false);
         helixListPanel.setLayout(new BoxLayout(helixListPanel, BoxLayout.Y_AXIS));
@@ -382,12 +422,12 @@ public final class InspectorPanel extends JPanel {
     // ------------------------------------------------------------------ event wiring
 
     private void wireStyleEvents() {
-        presetCombo.addActionListener(e -> {
+        presetCombo.addActionListener(_ -> {
             if (updating) return;
             Object selected = presetCombo.getSelectedItem();
             if (selected != null) app.applyPreset(selected.toString());
         });
-        applyPresetButton.addActionListener(e -> {
+        applyPresetButton.addActionListener(_ -> {
             Object selected = presetCombo.getSelectedItem();
             if (selected != null) app.applyPreset(selected.toString());
         });
@@ -412,18 +452,18 @@ public final class InspectorPanel extends JPanel {
             refresh(false);
         });
 
-        lettersBox.addActionListener(e -> {
+        lettersBox.addActionListener(_ -> {
             if (updating) return;
             app.applyStylePatch(new StylePatch().withShowLabel(lettersBox.isSelected()), null, false);
             refresh(false);
         });
-        numbersBox.addActionListener(e -> {
+        numbersBox.addActionListener(_ -> {
             if (updating) return;
             app.applyStylePatch(new StylePatch().withShowNumber(numbersBox.isSelected()), null, false);
             refresh(false);
         });
-        resetStyleButton.addActionListener(e -> app.resetStyleScope());
-        copyThemeButton.addActionListener(e -> app.applyThemeToCollection());
+        resetStyleButton.addActionListener(_ -> app.resetStyleScope());
+        copyThemeButton.addActionListener(_ -> app.applyThemeToCollection());
 
         registerSlider(lineSlider, "line", false, (slider, patch) -> patch.withLineWidth(slider.getValue() / 10.0), lineValue);
         registerSlider(pairWidthSlider, "pairWidth", false, (slider, patch) -> patch.withPairWidth(slider.getValue() / 10.0), pairWidthValue);
@@ -433,9 +473,29 @@ public final class InspectorPanel extends JPanel {
     }
 
     private void wireLayoutEvents() {
-        rotateMinus.addActionListener(e -> app.rotateSelection(-15));
-        rotatePlus.addActionListener(e -> app.rotateSelection(15));
-        resetBranchButton.addActionListener(e -> app.resetSelectionRotation());
+        rotateMinus.addActionListener(_ -> app.rotateSelection(-15));
+        rotatePlus.addActionListener(_ -> app.rotateSelection(15));
+        resetBranchButton.addActionListener(_ -> app.resetSelectionRotation());
+        resetRingButton.addActionListener(_ -> app.resetSelectionRing());
+        ringSlider.addChangeListener(_ -> {
+            if (updating) return;
+            int value = ringSlider.getValue();
+            ringValueLabel.setText(value + "%");
+            double scale = value / 100.0;
+            if (ringSlider.getValueIsAdjusting()) {
+                if (!ringGestureActive) {
+                    ringGestureActive = true;
+                    app.beginLayoutGesture();
+                }
+                app.previewRingScale(scale);
+            } else if (ringGestureActive) {
+                ringGestureActive = false;
+                app.previewRingScale(scale);
+                app.finishLayoutGesture();
+            } else {
+                app.resizeSelectionRing(scale);
+            }
+        });
     }
 
     private interface PatchFactory {
@@ -443,10 +503,9 @@ public final class InspectorPanel extends JPanel {
     }
 
     private void registerSlider(JSlider slider, String kind, boolean detail, PatchFactory factory, JLabel valueLabel) {
-        sliders.add(slider);
         gestureIds.put(slider, 0);
         gestureActive.put(slider, false);
-        slider.addChangeListener(e -> {
+        slider.addChangeListener(_ -> {
             if (updating) return;
             boolean adjusting = slider.getValueIsAdjusting();
             boolean active = gestureActive.getOrDefault(slider, false);
@@ -467,27 +526,24 @@ public final class InspectorPanel extends JPanel {
                 gestureIds.put(slider, id);
                 coalesceKey = kind + ":" + id;
             }
-            valueLabel.setText(detail ? detailText(slider.getValue()) : valueTitle(slider, kind));
+            valueLabel.setText(detail ? detailText(slider.getValue()) : valueTitle(slider));
             StylePatch patch = factory.create(slider, new StylePatch());
             app.applyStylePatch(patch, coalesceKey, false);
         });
     }
 
-    private String valueTitle(JSlider slider, String kind) {
+    private String valueTitle(JSlider slider) {
         double v = slider.getValue() / 10.0;
-        if ("pairWidth".equals(kind)) return String.format(java.util.Locale.ROOT, "%.1f", v);
-        if ("radius".equals(kind)) return String.format(java.util.Locale.ROOT, "%.1f", v);
-        if ("font".equals(kind)) return String.format(java.util.Locale.ROOT, "%.1f", v);
         return String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 
     private static String detailText(int detail) {
         return switch (detail) {
-            case 1 -> "1 · Minimal";
-            case 2 -> "2 · Clean";
-            case 3 -> "3 · Letters";
-            case 4 -> "4 · Numbers";
-            default -> "5 · Full";
+            case 1 -> tr("1 · Minimal", "1 · 极简");
+            case 2 -> tr("2 · Clean", "2 · 干净");
+            case 3 -> tr("3 · Letters", "3 · 字母");
+            case 4 -> tr("4 · Numbers", "4 · 编号");
+            default -> tr("5 · Full", "5 · 完整");
         };
     }
 
@@ -515,12 +571,13 @@ public final class InspectorPanel extends JPanel {
             boolean global = keys.isEmpty();
             ElementStyle style = global ? s.theme().baseStyle() : styleForFirstKey(s, keys.getFirst());
 
-            scopeKicker.setText(global ? "EDITING · WHOLE STRUCTURE" : "EDITING · SELECTION");
-            scopeTitle.setText(global ? "Whole structure" : scopeTitle(s, selection));
+            scopeKicker.setText(global ? tr("EDITING · WHOLE STRUCTURE", "编辑 · 整个结构") : tr("EDITING · SELECTION", "编辑 · 当前选择"));
+            scopeTitle.setText(global ? tr("Whole structure", "整个结构") : scopeTitle(s, selection));
             scopeDetail.setText(global
-                    ? "Updates every region in this structure."
-                    : "Applies to " + keys.size() + " style target" + (keys.size() == 1 ? "" : "s") + " only.");
-            resetStyleButton.setText(global ? "Reset whole theme" : "Reset selection style");
+                    ? tr("Updates every region in this structure.", "更新该结构中的每一个区域。")
+                    : tr("Applies to " + keys.size() + " style target" + (keys.size() == 1 ? "" : "s") + " only.",
+                    "仅作用于 " + keys.size() + " 个样式目标。"));
+            resetStyleButton.setText(global ? tr("Reset whole theme", "重置整个主题") : tr("Reset selection style", "重置所选样式"));
 
             presetCombo.setSelectedItem(s.theme().presetName());
             fillBtn.setColorValue(style.fill());
@@ -533,14 +590,15 @@ public final class InspectorPanel extends JPanel {
             radiusSlider.setValue((int) Math.round(style.residueRadius() * 10.0));
             fontSlider.setValue((int) Math.round(style.fontSize() * 10.0));
             detailSlider.setValue(clamp(style.detail(), 1, 5));
-            lineValue.setText(valueTitle(lineSlider, "line"));
-            pairWidthValue.setText(valueTitle(pairWidthSlider, "pairWidth"));
-            radiusValue.setText(valueTitle(radiusSlider, "radius"));
-            fontValue.setText(valueTitle(fontSlider, "font"));
+            lineValue.setText(valueTitle(lineSlider));
+            pairWidthValue.setText(valueTitle(pairWidthSlider));
+            radiusValue.setText(valueTitle(radiusSlider));
+            fontValue.setText(valueTitle(fontSlider));
             detailValue.setText(detailText(detailSlider.getValue()));
             lettersBox.setSelected(style.showLabel());
             numbersBox.setSelected(style.showNumber());
             updateLayoutControls(s, selection);
+            updateRingControls(s);
         } finally {
             updating = false;
         }
@@ -555,6 +613,8 @@ public final class InspectorPanel extends JPanel {
         rotateMinus.setEnabled(false);
         rotatePlus.setEnabled(false);
         resetBranchButton.setEnabled(false);
+        ringSlider.setEnabled(false);
+        resetRingButton.setEnabled(false);
     }
 
     private ElementStyle styleForFirstKey(RnaStructure s, String key) {
@@ -577,11 +637,11 @@ public final class InspectorPanel extends JPanel {
         try {
             int id = Integer.parseInt(first.substring(first.indexOf(':') + 1));
             String text = switch (first.substring(0, first.indexOf(':'))) {
-                case "R" -> "Residue " + (id + 1);
-                case "P" -> "Base pair " + (id + 1) + "–" + (s.partnerOf(id) + 1);
-                case "H" -> "Helix H" + id;
-                case "J" -> "Junction J" + id;
-                case "BR" -> "Branch from helix H" + id;
+                case "R" -> tr("Residue ", "残基 ") + (id + 1);
+                case "P" -> tr("Base pair ", "碱基对 ") + (id + 1) + "–" + (s.partnerOf(id) + 1);
+                case "H" -> tr("Helix H", "螺旋 H") + id;
+                case "J" -> tr("Junction J", "连接区 J") + id;
+                case "BR" -> tr("Branch from helix H", "来自螺旋 H") + id + tr(" branch", " 的分支");
                 default -> first;
             };
             return text + (selection.size() > 1 ? "  +" + (selection.size() - 1) : "");
@@ -619,12 +679,13 @@ public final class InspectorPanel extends JPanel {
             else junctionId = index.junctionOfResidue(residue);
         }
         if (helixId != null && helixId >= 0 && helixId < index.helices().size()) {
-            return new RotationTarget(true, helixId, s.layoutModel().helixAngle(helixId), "Helix branch H" + helixId);
+            return new RotationTarget(true, helixId, s.layoutModel().helixAngle(helixId), tr("Helix branch H", "螺旋分支 H") + helixId);
         }
         if (junctionId != null && junctionId >= 0 && junctionId < index.junctions().size()) {
             Junction j = index.junction(junctionId);
             if (j.childHelices.isEmpty()) return null;
-            return new RotationTarget(false, junctionId, s.layoutModel().junctionAngle(junctionId), "Junction J" + junctionId + " branches");
+            return new RotationTarget(false, junctionId, s.layoutModel().junctionAngle(junctionId),
+                    tr("Junction J", "连接区 J") + junctionId + tr(" branches", " 的分支"));
         }
         return null;
     }
@@ -632,21 +693,41 @@ public final class InspectorPanel extends JPanel {
     private void updateLayoutControls(RnaStructure s, Set<String> selection) {
         RotationTarget target = rotationTarget(s, selection);
         if (target == null) {
-            rotationTargetLabel.setText("No rotatable selection");
-            rotationValueLabel.setText("Select a helix, branch, junction or paired residue.");
+            rotationTargetLabel.setText(tr("No rotatable selection", "没有可旋转的选择"));
+            rotationValueLabel.setText(tr("Select a helix, branch, junction or paired residue.", "请选择螺旋、分支、连接区或已配对残基。"));
             rotateMinus.setEnabled(false);
             rotatePlus.setEnabled(false);
             resetBranchButton.setEnabled(false);
             return;
         }
         rotationTargetLabel.setText(target.label);
-            rotationValueLabel.setText("<html>Manual offset: " + signed(target.angle) + "°<br>Pivot: "
+            rotationValueLabel.setText(I18n.isChinese()
+                    ? "<html>手动角度：" + signed(target.angle) + "°<br>旋转中心："
+                    + (target.helix ? "父连接区中心" : "连接区中心") + "</html>"
+                    : "<html>Manual offset: " + signed(target.angle) + "°<br>Pivot: "
                     + (target.helix ? "parent junction centre" : "junction centre") + "</html>");
         rotateMinus.setText("−15°");
         rotatePlus.setText("+15°");
         rotateMinus.setEnabled(true);
         rotatePlus.setEnabled(true);
         resetBranchButton.setEnabled(Math.abs(target.angle) > 1e-6);
+    }
+
+    private void updateRingControls(RnaStructure s) {
+        int junctionId = app.selectedRingJunctionId();
+        if (junctionId < 0) {
+            ringTargetLabel.setText(tr("No ring selected", "未选择圆环"));
+            ringValueLabel.setText(tr("Select a loop, junction, helix or residue.", "请选择圆环、连接区、螺旋或残基。"));
+            ringSlider.setEnabled(false);
+            resetRingButton.setEnabled(false);
+            return;
+        }
+        double scale = s.layoutModel().junctionScale(junctionId);
+        ringTargetLabel.setText(tr("Junction J", "连接区 J") + junctionId + tr(" ring", " 的圆环"));
+        ringValueLabel.setText(Math.round(scale * 100) + "%");
+        ringSlider.setValue((int) Math.round(scale * 100));
+        ringSlider.setEnabled(true);
+        resetRingButton.setEnabled(Math.abs(scale - 1.0) > 1e-9);
     }
 
     private static String signed(double value) {
@@ -662,13 +743,14 @@ public final class InspectorPanel extends JPanel {
         StructureStats stats = StructureStats.of(s);
 
         statsGrid.removeAll();
-        statsGrid.add(statTile(String.valueOf(stats.length), "Residues"));
-        statsGrid.add(statTile(String.valueOf(stats.pairCount), "Base pairs"));
-        statsGrid.add(statTile(String.valueOf(stats.helixCount), "Helices"));
-        statsGrid.add(statTile(String.valueOf(stats.junctionCount), "Junctions"));
+        statsGrid.add(statTile(String.valueOf(stats.length), tr("Residues", "残基")));
+        statsGrid.add(statTile(String.valueOf(stats.pairCount), tr("Base pairs", "碱基对")));
+        statsGrid.add(statTile(String.valueOf(stats.helixCount), tr("Helices", "螺旋")));
+        statsGrid.add(statTile(String.valueOf(stats.junctionCount), tr("Junctions", "连接区")));
         pseudoSummary.setText(stats.pseudoknotCount > 0
-                ? stats.pseudoknotCount + " pseudoknot pair" + (stats.pseudoknotCount == 1 ? "" : "s") + " drawn as dashed arcs"
-                : "No crossing pairs · standard nested secondary structure");
+                ? tr(stats.pseudoknotCount + " pseudoknot pair" + (stats.pseudoknotCount == 1 ? "" : "s") + " drawn as dashed arcs",
+                stats.pseudoknotCount + " 个假结配对，以虚线弧显示")
+                : tr("No crossing pairs · standard nested secondary structure", "没有交叉配对 · 标准嵌套二级结构"));
         pseudoSummary.setForeground(stats.pseudoknotCount > 0 ? Ui.WARN : Ui.MUTED);
 
         compositionBar.setData(stats.composition, stats.length);
@@ -677,21 +759,21 @@ public final class InspectorPanel extends JPanel {
         pairBarsPanel.removeAll();
         int totalPairs = Math.max(1, stats.pairCount);
         for (Map.Entry<String, Integer> e : stats.pairClasses.entrySet()) {
-            pairBarsPanel.add(pairBarRow(e.getKey(), e.getValue(), totalPairs));
+            pairBarsPanel.add(pairBarRow("Other".equals(e.getKey()) ? tr("Other", "其他") : e.getKey(), e.getValue(), totalPairs));
             pairBarsPanel.add(Box.createVerticalStrut(4));
         }
         pairBarsPanel.revalidate();
 
         junctionListPanel.removeAll();
         for (Junction j : s.index().junctions()) {
-            junctionListPanel.add(inventoryButton("J:" + j.id, junctionHtml(s, j)));
+            junctionListPanel.add(inventoryButton("J:" + j.id, junctionHtml(j)));
             junctionListPanel.add(Box.createVerticalStrut(4));
         }
         junctionListPanel.revalidate();
 
         helixListPanel.removeAll();
         if (s.index().helices().isEmpty()) {
-            JLabel none = Ui.label("No base-paired helices in this structure.", 11, Font.PLAIN, Ui.MUTED);
+            JLabel none = Ui.label(tr("No base-paired helices in this structure.", "该结构中没有配对螺旋。"), 11, Font.PLAIN, Ui.MUTED);
             none.setAlignmentX(LEFT_ALIGNMENT);
             helixListPanel.add(none);
         } else {
@@ -704,21 +786,24 @@ public final class InspectorPanel extends JPanel {
 
         String path = s.sourcePath() == null ? "" : s.sourcePath();
         if (path.length() > 46) path = "…" + path.substring(path.length() - 45);
-        sourceLabel.setText("<html><b>Source</b> · " + Ui.html(s.sourceFormat()) + (path.isBlank() ? "" : "<br>" + Ui.html(path)) + "</html>");
+        sourceLabel.setText("<html><b>" + tr("Source", "来源") + "</b> · " + Ui.html(s.sourceFormat())
+                + (path.isBlank() ? "" : "<br>" + Ui.html(path)) + "</html>");
         sourceLabel.setToolTipText(s.sourcePath());
         revalidate();
         repaint();
     }
 
-    private String junctionHtml(RnaStructure s, Junction j) {
-        int paired = 0;
-        if (!j.isExterior()) {
-            paired = 2 + j.childHelices.stream().mapToInt(h -> h.pairs.size() * 2).sum();
-        }
-        String branchText = j.childHelices.isEmpty() ? "0 child helices"
+    private String junctionHtml(Junction j) {
+        String branchText = I18n.isChinese()
+                ? j.childHelices.size() + " 个子螺旋"
+                : j.childHelices.isEmpty() ? "0 child helices"
                 : j.childHelices.size() + " child helix" + (j.childHelices.size() == 1 ? "" : "es");
-        return "<html><b>J" + j.id + " · " + Ui.html(j.type) + "</b><br><font color='#64748B'>"
-                + j.residues.size() + " unpaired nt · " + branchText + "</font></html>";
+        return "<html><b>J" + j.id + " · " + Ui.html(junctionTypeLabel(j.type)) + "</b><br><font color='#64748B'>"
+                + j.residues.size() + tr(" unpaired nt · ", " 个未配对核苷酸 · ") + branchText + "</font></html>";
+    }
+
+    private static String junctionTypeLabel(String type) {
+        return I18n.junctionType(type);
     }
 
     private String helixHtml(RnaStructure s, Helix h) {
@@ -732,7 +817,7 @@ public final class InspectorPanel extends JPanel {
             if (!c.isEmpty()) c.append(" · ");
             c.append(e.getKey()).append('×').append(e.getValue());
         }
-        return "<html><b>H" + h.id + " · " + h.pairs.size() + " bp</b><br><font color='#64748B'>residues "
+        return "<html><b>H" + h.id + " · " + h.pairs.size() + tr(" bp", " 个碱基对") + "</b><br><font color='#64748B'>" + tr("residues ", "残基 ")
                 + (h.outerLeft + 1) + "–" + (h.innerLeft + 1) + " / " + (h.innerRight + 1) + "–" + (h.outerRight + 1)
                 + " · " + c + "</font></html>";
     }
@@ -748,7 +833,7 @@ public final class InspectorPanel extends JPanel {
         b.setAlignmentX(LEFT_ALIGNMENT);
         b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
         b.setPreferredSize(new Dimension(250, 58));
-        b.addActionListener(e -> app.selectFromAnalysis(key));
+        b.addActionListener(_ -> app.selectFromAnalysis(key));
         return b;
     }
 
@@ -800,7 +885,7 @@ public final class InspectorPanel extends JPanel {
             if (count == 0) continue;
             if (b.length() > 6) b.append("&nbsp;&nbsp;");
             b.append("<font color='").append(ColorButton.hex(colors[i])).append("'>●</font> ")
-                    .append(keys[i] == 'X' ? "Other" : String.valueOf(keys[i])).append(' ').append(count);
+                    .append(keys[i] == 'X' ? tr("Other", "其他") : String.valueOf(keys[i])).append(' ').append(count);
         }
         return b.append("</html>").toString();
     }

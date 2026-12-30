@@ -12,8 +12,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.SwingUtilities;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.GraphicsEnvironment;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -160,7 +164,7 @@ class UiControllerTest {
         onEdt(() -> {
             RnaStructure s = app.currentStructure();
             StructureCollection collection = project.collectionOf(s);
-            RnaStructure other = collection.structures().get(1);
+            RnaStructure other = Objects.requireNonNull(collection).structures().get(1);
             app.applyPreset("Botanical");
             assertEquals("Botanical", s.theme().presetName());
             assertEquals(new Color(0xFAF7F0), s.theme().background());
@@ -187,7 +191,7 @@ class UiControllerTest {
             app.selectFromAnalysis("J:1");
             assertEquals(Set.of("J:1"), app.selection());
             assertNotNull(app.currentStructure());
-            RnaStructure other = project.collections().get(0).structures().get(3);
+            RnaStructure other = project.collections().getFirst().structures().get(3);
             app.onTreeStructureSelected(other);
             assertSame(other, app.currentStructure());
             assertTrue(app.selection().isEmpty(), "opening a structure clears selection");
@@ -225,5 +229,54 @@ class UiControllerTest {
             assertSame(s, app.currentStructure());
             assertEquals(Set.of("R:0"), app.selection());
         });
+    }
+
+    @Test
+    void languageMenuSwitchesBetweenEnglishAndChineseWithoutLosingState() throws Exception {
+        I18n.Language original = I18n.language();
+        try {
+            onEdt(() -> {
+                RnaStructure s = app.currentStructure();
+                app.selectFromAnalysis("R:0");
+                app.setLanguage(I18n.Language.ENGLISH);
+                assertNotNull(app.getJMenuBar());
+                assertTrue(hasMenu(app.getJMenuBar(), "Language"));
+                assertSame(s, app.currentStructure());
+                assertEquals(Set.of("R:0"), app.selection());
+                assertTrue(hasButton(app, "Move"));
+                assertTrue(hasButton(app, "Select"));
+
+                app.setLanguage(I18n.Language.CHINESE);
+                assertTrue(hasMenu(app.getJMenuBar(), "语言"));
+                assertSame(s, app.currentStructure());
+                assertEquals(Set.of("R:0"), app.selection());
+                assertTrue(hasButton(app, "移动"));
+                assertTrue(hasButton(app, "选择"));
+                assertNotNull(app.getJMenuBar());
+                assertTrue(UIManager.getFont("FileChooser.font").canDisplayUpTo("中文") == -1,
+                        "file chooser font must contain CJK glyphs");
+                assertTrue(UIManager.getFont("PopupMenu.font").canDisplayUpTo("中文") == -1,
+                        "popup menu font must contain CJK glyphs");
+            });
+        } finally {
+            I18n.setLanguage(original);
+        }
+    }
+
+    private static boolean hasMenu(JMenuBar bar, String text) {
+        if (bar == null) return false;
+        for (int i = 0; i < bar.getMenuCount(); i++) {
+            JMenu menu = bar.getMenu(i);
+            if (menu != null && text.equals(menu.getText())) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasButton(java.awt.Container root, String text) {
+        for (java.awt.Component c : root.getComponents()) {
+            if (c instanceof javax.swing.JButton b && text.equals(b.getText())) return true;
+            if (c instanceof java.awt.Container child && hasButton(child, text)) return true;
+        }
+        return false;
     }
 }

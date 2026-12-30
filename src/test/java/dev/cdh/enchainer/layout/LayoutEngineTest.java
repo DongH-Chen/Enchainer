@@ -2,6 +2,7 @@ package dev.cdh.enchainer.layout;
 
 import dev.cdh.enchainer.io.SampleLibrary;
 import dev.cdh.enchainer.model.BasePair;
+import dev.cdh.enchainer.model.LayoutModel;
 import dev.cdh.enchainer.model.Project;
 import dev.cdh.enchainer.model.RnaStructure;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ class LayoutEngineTest {
     @Test
     void coordinatesOfAllStartersAreFiniteAndSeparated() {
         Project project = SampleLibrary.starterProject();
-        for (RnaStructure s : project.collections().get(0).structures()) {
+        for (RnaStructure s : project.collections().getFirst().structures()) {
             LayoutResult layout = LayoutEngine.layout(s);
             double minDistance = Double.POSITIVE_INFINITY;
             String closest = "";
@@ -37,7 +38,7 @@ class LayoutEngineTest {
     @Test
     void everyNestedPairIsDrawnAtTheConfiguredRungWidth() {
         Project project = SampleLibrary.starterProject();
-        for (RnaStructure s : project.collections().get(0).structures()) {
+        for (RnaStructure s : project.collections().getFirst().structures()) {
             LayoutResult layout = LayoutEngine.layout(s);
             for (BasePair p : s.index().normalPairs()) {
                 double d = Math.hypot(layout.x(p.left()) - layout.x(p.right()), layout.y(p.left()) - layout.y(p.right()));
@@ -48,7 +49,7 @@ class LayoutEngineTest {
 
     @Test
     void layoutIsDeterministicForTheSameStructureAndModel() {
-        RnaStructure s = SampleLibrary.starterProject().collections().get(0).structures().get(1);
+        RnaStructure s = SampleLibrary.starterProject().collections().getFirst().structures().get(1);
         LayoutResult a = LayoutEngine.layout(s);
         LayoutResult b = LayoutEngine.layout(s, s.layoutModel().copy());
         assertEquals(a.width(), b.width(), 1e-9);
@@ -63,7 +64,7 @@ class LayoutEngineTest {
 
     @Test
     void manualHelixRotationChangesTheDiagram() {
-        RnaStructure s = SampleLibrary.starterProject().collections().get(0).structures().get(0);
+        RnaStructure s = SampleLibrary.starterProject().collections().getFirst().structures().getFirst();
         LayoutResult before = LayoutEngine.layout(s);
         var model = s.layoutModel().copy();
         model.setHelixAngle(1, 40);
@@ -113,5 +114,54 @@ class LayoutEngineTest {
         assertEquals(-90, dev.cdh.enchainer.model.LayoutModel.normalize(270), 1e-9);
         assertEquals(90, dev.cdh.enchainer.model.LayoutModel.normalize(-270), 1e-9);
         assertEquals(180, dev.cdh.enchainer.model.LayoutModel.normalize(180), 1e-9);
+    }
+
+    @Test
+    void ringSizeFactorScalesTheSelectedJunctionAndMovesItsSubtree() {
+        RnaStructure s = SampleLibrary.starterProject().collections().getFirst().structures().getFirst();
+        LayoutResult before = LayoutEngine.layout(s);
+        LayoutModel model = s.layoutModel().copy();
+        model.setJunctionScale(1, 1.5);
+        LayoutResult after = LayoutEngine.layout(s, model);
+        assertEquals(before.junction(1).radius() * 1.5, after.junction(1).radius(), 1e-6);
+        assertEquals(before.junction(2).radius(), after.junction(2).radius(), 1e-9);
+        double beforeChildDistance = Math.hypot(before.junction(2).cx() - before.junction(1).cx(),
+                before.junction(2).cy() - before.junction(1).cy());
+        double afterChildDistance = Math.hypot(after.junction(2).cx() - after.junction(1).cx(),
+                after.junction(2).cy() - after.junction(1).cy());
+        assertTrue(afterChildDistance > beforeChildDistance + 5.0,
+                "growing a ring pushes its attached child helices outward");
+        // The scale is clamped to the documented range.
+        model.setJunctionScale(1, 99.0);
+        assertEquals(LayoutModel.MAX_JUNCTION_SCALE, model.junctionScale(1), 1e-9);
+        model.setJunctionScale(1, 0.01);
+        assertEquals(LayoutModel.MIN_JUNCTION_SCALE, model.junctionScale(1), 1e-9);
+        model.setJunctionScale(1, 1.0);
+        assertTrue(model.isEmpty(), "a unit scale is stored as the automatic default");
+    }
+
+    @Test
+    void defaultLayoutIsCompactForPaperLikeFigures() {
+        RnaStructure s = SampleLibrary.starterProject().collections().getFirst().structures().getFirst();
+        LayoutResult layout = LayoutEngine.layout(s);
+        assertTrue(layout.width() < 360, "tRNA cloverleaf width should be compact, was " + layout.width());
+        assertTrue(layout.height() < 360, "tRNA cloverleaf height should be compact, was " + layout.height());
+    }
+
+    @Test
+    void positiveManualRotationTurnsABranchClockwiseOnScreen() {
+        RnaStructure s = SampleLibrary.starterProject().collections().get(0).structures().get(0);
+        LayoutResult before = LayoutEngine.layout(s);
+        LayoutModel model = s.layoutModel().copy();
+        model.setHelixAngle(1, 90.0);
+        LayoutResult after = LayoutEngine.layout(s, model);
+        var pivot = before.junction(1);
+        double a0 = Math.atan2(before.y(9) - pivot.cy(), before.x(9) - pivot.cx());
+        double a1 = Math.atan2(after.y(9) - pivot.cy(), after.x(9) - pivot.cx());
+        double delta = Math.toDegrees(a1 - a0);
+        while (delta <= -180.0) delta += 360.0;
+        while (delta > 180.0) delta -= 360.0;
+        assertEquals(90.0, delta, 0.01,
+                "positive layout angles grow clockwise on screen (y points down), matching pointer dragging");
     }
 }

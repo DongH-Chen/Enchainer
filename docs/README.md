@@ -7,7 +7,7 @@
 | [screenshots/main.png](screenshots/main.png) | 主界面：项目树、tRNA-Phe 三叶草画布、Style 面板 |
 | [screenshots/bracket-editor.png](screenshots/bracket-editor.png) | 打开 Bracket editor 后的序列与点括号编辑界面 |
 | [screenshots/selection-style.png](screenshots/selection-style.png) | 选中螺旋 H0 后的局部样式编辑 |
-| [screenshots/layout.png](screenshots/layout.png) | Layout 标签页：手动旋转、重置与操作提示 |
+| [screenshots/layout.png](screenshots/layout.png) | Layout 标签页：手动旋转、圆环大小、重置与操作提示 |
 | [screenshots/analysis.png](screenshots/analysis.png) | Analysis 标签页：统计、组成、配对分类与连接区清单 |
 | [screenshots/midnight.png](screenshots/midnight.png) | Midnight 主题与分支选择高亮 |
 

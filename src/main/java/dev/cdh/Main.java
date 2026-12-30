@@ -5,6 +5,7 @@ import dev.cdh.enchainer.io.SampleLibrary;
 import dev.cdh.enchainer.model.Project;
 import dev.cdh.enchainer.ui.Icons;
 import dev.cdh.enchainer.ui.EnchainerApp;
+import dev.cdh.enchainer.ui.I18n;
 import dev.cdh.enchainer.ui.Ui;
 
 import javax.swing.JOptionPane;
@@ -33,20 +34,22 @@ public final class Main {
                         project = ProjectStore.load(candidate);
                         projectFile = candidate;
                     } catch (Exception ex) {
-                        notice = "Could not open " + candidate.getFileName() + ": " + ex.getMessage()
-                                + "\nThe bundled starter project was loaded instead.";
+                        notice = I18n.tr("Could not open %s: %s\nThe bundled starter project was loaded instead.".formatted(candidate.getFileName(), ex.getMessage()),
+                                "无法打开 %s：%s\n已改为加载内置示例工程。".formatted(candidate.getFileName(), ex.getMessage()));
                     }
                 } else {
-                    notice = "File not found: " + candidate + "\nThe bundled starter project was loaded instead.";
+                    notice = I18n.tr("File not found: %s\nThe bundled starter project was loaded instead.".formatted(candidate),
+                            "找不到文件：%s\n已改为加载内置示例工程。".formatted(candidate));
                 }
             }
             if (project == null) {
                 try {
                     project = SampleLibrary.starterProject();
                 } catch (Exception ex) {
-                    notice = "Bundled samples could not be loaded: " + ex.getMessage();
-                    project = new Project("Untitled project");
-                    project.addCollection("My workspace");
+                    notice = I18n.tr("Bundled samples could not be loaded: " + ex.getMessage(),
+                            "无法加载内置示例：" + ex.getMessage());
+                    project = new Project(I18n.tr("Untitled project", "未命名项目"));
+                    project.addCollection(I18n.tr("My workspace", "我的工作区"));
                 }
             }
             EnchainerApp app = new EnchainerApp(project, projectFile);

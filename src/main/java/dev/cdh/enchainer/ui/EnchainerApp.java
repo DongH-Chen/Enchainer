@@ -15,34 +15,8 @@ import dev.cdh.enchainer.model.Theme;
 import dev.cdh.enchainer.model.ThemeFactory;
 import dev.cdh.enchainer.render.ScriptExporter;
 import dev.cdh.enchainer.render.SvgExporter;
+import module java.desktop;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBoxMenuItem;
-import javax.swing.JComboBox;
-import javax.swing.JFileChooser;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
-import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.BorderLayout;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,6 +31,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+
+import static dev.cdh.enchainer.ui.I18n.tr;
 
 /**
  * Main application window and controller. All project, theme, layout and
@@ -101,7 +77,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private JButton selectButton;
     private JButton moveButton;
     private JComboBox<String> selectionModeCombo;
-    private JButton showBracketButton;
+//    private JButton showBracketButton;
     private JButton bracketToggleButton;
     private final List<java.awt.Component> structureDependent = new ArrayList<>();
 
@@ -137,13 +113,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             }
         });
 
-        activeCollection = project.collections().isEmpty() ? null : project.collections().get(0);
+        activeCollection = project.collections().isEmpty() ? null : project.collections().getFirst();
         openFirstStructure(true);
         projectPanel.refresh();
         if (currentStructure != null) projectPanel.selectStructure(currentStructure);
         updateToolbarState();
         updateHistoryState();
-        setStatus("Welcome to Enchainer. Open a starter or import RNA structures to begin.");
+        setStatus(tr("Welcome to Enchainer. Open a starter or import RNA structures to begin.", "欢迎使用 Enchainer。请打开一个示例或导入 RNA 结构开始。"));
     }
 
     // ================================================================== layout construction
@@ -195,9 +171,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private JPanel buildTopBar() {
         JPanel bar = new JPanel(new BorderLayout(16, 0));
         bar.setBackground(Ui.SURFACE);
-        bar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Ui.BORDER),
-                BorderFactory.createEmptyBorder(9, 14, 9, 14)));
+        bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Ui.BORDER), BorderFactory.createEmptyBorder(9, 14, 9, 14)));
 
         JPanel brand = new JPanel();
         brand.setOpaque(false);
@@ -210,7 +184,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         words.setOpaque(false);
         words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
         JLabel name = new JLabel("<html><span style='font-size:17pt; font-weight:700; color:#0F172A'>Enchainer</span></html>");
-        JLabel sub = Ui.label("RNA 2D WORKBENCH", 9, Font.BOLD, Ui.FAINT);
+        JLabel sub = Ui.label(tr("RNA 2D WORKBENCH", "RNA 二级结构工作台"), 9, Font.BOLD, Ui.FAINT);
         name.setAlignmentX(LEFT_ALIGNMENT);
         sub.setAlignmentX(LEFT_ALIGNMENT);
         words.add(name);
@@ -221,16 +195,16 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
 
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         tools.setOpaque(false);
-        JButton newButton = Ui.secondaryButton("New structure", Icons.of("plus", 15, Ui.TEXT_SOFT), e -> actionNewStructure());
-        newButton.setToolTipText("Create a new RNA 2D from sequence and bracket notation (Ctrl+N)");
-        JButton importButton = Ui.secondaryButton("Import", Icons.of("import", 15, Ui.TEXT_SOFT), e -> actionImportFiles());
-        importButton.setToolTipText("Import structure files (Ctrl+I)");
-        resetLayoutButton = Ui.secondaryButton("Reset layout", Icons.of("layout", 15, Ui.TEXT_SOFT), e -> resetManualLayout());
-        resetLayoutButton.setToolTipText("Clear manual rotations and re-apply the automatic layout (Ctrl+L)");
-        exportButton = Ui.secondaryButton("Export SVG", Icons.of("export", 15, Ui.TEXT_SOFT), e -> actionExportSvg());
-        exportButton.setToolTipText("Export the current drawing as editable SVG (Ctrl+E)");
-        undoThemeButton = Ui.iconButton("undo", "Undo theme edit (Ctrl+Z)", e -> undoTheme());
-        redoThemeButton = Ui.iconButton("redo", "Redo theme edit (Ctrl+Y)", e -> redoTheme());
+        JButton newButton = Ui.secondaryButton(tr("New structure", "新建结构"), Icons.of("plus", 15, Ui.TEXT_SOFT), e -> actionNewStructure());
+        newButton.setToolTipText(tr("Create a new RNA 2D from sequence and bracket notation (Ctrl+N)", "从序列和点括号新建 RNA 二级结构 (Ctrl+N)"));
+        JButton importButton = Ui.secondaryButton(tr("Import", "导入"), Icons.of("import", 15, Ui.TEXT_SOFT), e -> actionImportFiles());
+        importButton.setToolTipText(tr("Import structure files (Ctrl+I)", "导入结构文件 (Ctrl+I)"));
+        resetLayoutButton = Ui.secondaryButton(tr("Reset layout", "重置布局"), Icons.of("layout", 15, Ui.TEXT_SOFT), e -> resetManualLayout());
+        resetLayoutButton.setToolTipText(tr("Clear manual rotations and re-apply the automatic layout (Ctrl+L)", "清除手动旋转并重新应用自动布局 (Ctrl+L)"));
+        exportButton = Ui.secondaryButton(tr("Export SVG", "导出 SVG"), Icons.of("export", 15, Ui.TEXT_SOFT), e -> actionExportSvg());
+        exportButton.setToolTipText(tr("Export the current drawing as editable SVG (Ctrl+E)", "将当前图形导出为可编辑 SVG (Ctrl+E)"));
+        undoThemeButton = Ui.iconButton("undo", tr("Undo theme edit (Ctrl+Z)", "撤销主题编辑 (Ctrl+Z)"), e -> undoTheme());
+        redoThemeButton = Ui.iconButton("redo", tr("Redo theme edit (Ctrl+Y)", "重做主题编辑 (Ctrl+Y)"), e -> redoTheme());
         tools.add(newButton);
         tools.add(importButton);
         tools.add(verticalRule());
@@ -243,7 +217,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         right.setOpaque(false);
-        JButton help = Ui.iconButton("info", "Help & quick start (F1)", e -> actionHelp());
+        JButton help = Ui.iconButton("info", tr("Help & quick start (F1)", "帮助与快速上手 (F1)"), e -> actionHelp());
         right.add(help);
         bar.add(right, BorderLayout.EAST);
 
@@ -255,65 +229,63 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private JPanel buildCanvasToolbar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBackground(Ui.SURFACE);
-        bar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.BORDER),
-                BorderFactory.createEmptyBorder(0, 6, 0, 6)));
+        bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.BORDER), BorderFactory.createEmptyBorder(0, 6, 0, 6)));
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 5));
         tools.setOpaque(false);
-        JButton zoomOut = Ui.iconButton("zoomOut", "Zoom out", e -> canvas.zoomOut());
-        JButton zoomIn = Ui.iconButton("zoomIn", "Zoom in", e -> canvas.zoomIn());
-        JButton fit = Ui.iconButton("fit", "Fit structure to canvas", e -> canvas.fitToView());
+        JButton zoomOut = Ui.iconButton("zoomOut", tr("Zoom out", "缩小"), e -> canvas.zoomOut());
+        JButton zoomIn = Ui.iconButton("zoomIn", tr("Zoom in", "放大"), e -> canvas.zoomIn());
+        JButton fit = Ui.iconButton("fit", tr("Fit structure to canvas", "适配结构到画布"), e -> canvas.fitToView());
         JButton actual = Ui.secondaryButton("1:1", null, e -> canvas.actualSize());
         actual.setFont(Ui.font(11, Font.BOLD));
-        actual.setToolTipText("Actual size (100%)");
+        actual.setToolTipText(tr("Actual size (100%)", "实际大小 (100%)"));
         tools.add(zoomOut);
         tools.add(zoomIn);
         tools.add(fit);
         tools.add(actual);
         tools.add(verticalRule());
 
-        selectButton = new JButton("Select", Icons.of("select", 15, Ui.ACCENT));
+        selectButton = new JButton(tr("Select", "选择"), Icons.of("select", 15, Ui.ACCENT));
         selectButton.setFocusable(false);
         selectButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         selectButton.setFont(Ui.font(12, Font.BOLD));
         selectButton.addActionListener(e -> setCanvasTool(CanvasPanel.Tool.SELECT));
-        selectButton.setToolTipText("Select objects, pan/zoom, and drag a zoom window on empty canvas");
-        moveButton = new JButton("Move", Icons.of("rotate", 15, Ui.TEXT_SOFT));
+        selectButton.setToolTipText(tr("Select objects, pan/zoom, and drag a zoom window on empty canvas", "选择对象、平移/缩放，并在空白画布上拖拽框选缩放"));
+        moveButton = new JButton(tr("Move", "移动"), Icons.of("rotate", 15, Ui.TEXT_SOFT));
         moveButton.setFocusable(false);
         moveButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         moveButton.setFont(Ui.font(12, Font.PLAIN));
         moveButton.addActionListener(e -> setCanvasTool(CanvasPanel.Tool.ROTATE));
-        moveButton.setToolTipText("Drag a helix branch or loop to rotate it; click still selects");
+        moveButton.setToolTipText(tr("Drag a helix branch or loop to rotate it; Shift-drag a loop to resize its ring", "拖拽螺旋分支或圆环进行旋转；Shift-拖拽圆环可调整大小"));
         tools.add(selectButton);
         tools.add(moveButton);
         tools.add(verticalRule());
 
-        JLabel modeLabel = Ui.label("Click selects", 11, Font.PLAIN, Ui.MUTED);
+        JLabel modeLabel = Ui.label(tr("Click selects", "点击选择"), 11, Font.PLAIN, Ui.MUTED);
         tools.add(modeLabel);
-        selectionModeCombo = new JComboBox<>(CanvasPanel.SELECTION_MODES.toArray(String[]::new));
+        selectionModeCombo = new JComboBox<>(CanvasPanel.SELECTION_MODES.stream().map(CanvasPanel::modeLabel).toArray(String[]::new));
         selectionModeCombo.setFont(Ui.font(11, Font.PLAIN));
         selectionModeCombo.setPreferredSize(new Dimension(108, 28));
-        selectionModeCombo.setToolTipText("Force the click target type, or use Auto to climb through parents");
+        selectionModeCombo.setToolTipText(tr("Force the click target type, or use Auto to climb through parents", "强制指定点击选择的对象类型，或使用自动模式逐级选择父对象"));
         selectionModeCombo.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
         selectionModeCombo.addActionListener(e -> {
             Object v = selectionModeCombo.getSelectedItem();
-            if (v != null) canvas.setSelectionMode(v.toString());
+            if (v != null) canvas.setSelectionMode(CanvasPanel.modeForKey(v.toString()));
         });
         tools.add(selectionModeCombo);
         tools.add(verticalRule());
-        exportScriptButton = Ui.iconButton("save", "Export Enchainer script", e -> actionExportScript());
-        JButton reset = Ui.iconButton("reset", "Reset manual layout", e -> resetManualLayout());
+        exportScriptButton = Ui.iconButton("save", tr("Export Enchainer script", "导出 Enchainer 脚本"), e -> actionExportScript());
+        JButton reset = Ui.iconButton("reset", tr("Reset manual layout", "重置手动布局"), e -> resetManualLayout());
         tools.add(exportScriptButton);
         tools.add(reset);
         bar.add(tools, BorderLayout.CENTER);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 5));
         right.setOpaque(false);
-        bracketToggleButton = new JButton("Bracket editor", Icons.of("edit", 15, Ui.TEXT_SOFT));
+        bracketToggleButton = new JButton(tr("Bracket editor", "括号编辑器"), Icons.of("edit", 15, Ui.TEXT_SOFT));
         bracketToggleButton.setFocusable(false);
         bracketToggleButton.setFont(Ui.font(12, Font.PLAIN));
         bracketToggleButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        bracketToggleButton.setToolTipText("Show or hide the sequence & dot-bracket editor (Ctrl+Shift+B)");
+        bracketToggleButton.setToolTipText(tr("Show or hide the sequence & dot-bracket editor (Ctrl+Shift+B)", "显示或隐藏序列与点括号编辑器 (Ctrl+Shift+B)"));
         bracketToggleButton.addActionListener(e -> setBracketPanelVisible(!bracketPanelVisible));
         right.add(bracketToggleButton);
         bar.add(right, BorderLayout.EAST);
@@ -336,11 +308,9 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private JPanel buildStatusBar() {
         JPanel bar = new JPanel(new BorderLayout(12, 0));
         bar.setBackground(Ui.SURFACE);
-        bar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.BORDER),
-                BorderFactory.createEmptyBorder(5, 14, 5, 14)));
-        statusLabel = Ui.label("Ready", 11, Font.PLAIN, Ui.TEXT_SOFT);
-        statusLabel.setToolTipText("Status and hover information");
+        bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.BORDER), BorderFactory.createEmptyBorder(5, 14, 5, 14)));
+        statusLabel = Ui.label(tr("Ready", "就绪"), 11, Font.PLAIN, Ui.TEXT_SOFT);
+        statusLabel.setToolTipText(tr("Status and hover information", "状态与悬停信息"));
         metaLabel = Ui.label("FlatLaf 3.8  ·  Java " + System.getProperty("java.version"), 10, Font.PLAIN, Ui.FAINT);
         bar.add(statusLabel, BorderLayout.CENTER);
         bar.add(metaLabel, BorderLayout.EAST);
@@ -370,67 +340,83 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         bar.setFont(Ui.font(12, Font.PLAIN));
         bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Ui.BORDER));
 
-        JMenu file = menu(bar, "File");
-        addItem(file, "New Project", "control alt N", this::actionNewProject);
-        addItem(file, "Open Project…", "control O", this::actionOpenProject);
-        addItem(file, "Save Project", "control S", () -> saveProject(false));
-        addItem(file, "Save Project As…", "control shift S", () -> saveProject(true));
+        JMenu file = menu(bar, tr("File", "文件"));
+        addItem(file, tr("New Project", "新建项目"), "control alt N", this::actionNewProject);
+        addItem(file, tr("Open Project…", "打开项目…"), "control O", this::actionOpenProject);
+        addItem(file, tr("Save Project", "保存项目"), "control S", () -> saveProject(false));
+        addItem(file, tr("Save Project As…", "项目另存为…"), "control shift S", () -> saveProject(true));
         file.addSeparator();
-        addItem(file, "New Structure…", "control N", this::actionNewStructure);
-        addItem(file, "New Collection…", "control shift N", this::actionNewCollection);
-        addItem(file, "Import Structure Files…", "control I", this::actionImportFiles);
-        addItem(file, "Import Folder as Collections…", null, this::actionImportFolder);
+        addItem(file, tr("New Structure…", "新建结构…"), "control N", this::actionNewStructure);
+        addItem(file, tr("New Collection…", "新建集合…"), "control shift N", this::actionNewCollection);
+        addItem(file, tr("Import Structure Files…", "导入结构文件…"), "control I", this::actionImportFiles);
+        addItem(file, tr("Import Folder as Collections…", "按文件夹导入为集合…"), null, this::actionImportFolder);
         file.addSeparator();
-        addItem(file, "Export SVG…", "control E", this::actionExportSvg);
-        addItem(file, "Export Enchainer Script…", null, this::actionExportScript);
+        addItem(file, tr("Export SVG…", "导出 SVG…"), "control E", this::actionExportSvg);
+        addItem(file, tr("Export Enchainer Script…", "导出 Enchainer 脚本…"), null, this::actionExportScript);
         file.addSeparator();
-        addItem(file, "Exit", null, this::actionExit);
+        addItem(file, tr("Exit", "退出"), null, this::actionExit);
 
-        JMenu edit = menu(bar, "Edit");
-        undoThemeItem = addItem(edit, "Undo Theme Edit", "control Z", this::undoTheme);
-        redoThemeItem = addItem(edit, "Redo Theme Edit", "control Y", this::redoTheme);
+        JMenu edit = menu(bar, tr("Edit", "编辑"));
+        undoThemeItem = addItem(edit, tr("Undo Theme Edit", "撤销主题编辑"), "control Z", this::undoTheme);
+        redoThemeItem = addItem(edit, tr("Redo Theme Edit", "重做主题编辑"), "control Y", this::redoTheme);
         edit.addSeparator();
-        undoLayoutItem = addItem(edit, "Undo Layout Move", "control alt Z", this::undoLayout);
-        redoLayoutItem = addItem(edit, "Redo Layout Move", "control alt Y", this::redoLayout);
+        undoLayoutItem = addItem(edit, tr("Undo Layout Move", "撤销布局操作"), "control alt Z", this::undoLayout);
+        redoLayoutItem = addItem(edit, tr("Redo Layout Move", "重做布局操作"), "control alt Y", this::redoLayout);
         edit.addSeparator();
-        addItem(edit, "Reset Theme to Preset", null, this::resetWholeTheme);
-        addItem(edit, "Reset Manual Layout", "control L", this::resetManualLayout);
+        addItem(edit, tr("Reset Theme to Preset", "将主题重置为预设"), null, this::resetWholeTheme);
+        addItem(edit, tr("Reset Manual Layout", "重置手动布局"), "control L", this::resetManualLayout);
 
-        JMenu structure = menu(bar, "Structure");
-        addItem(structure, "New Structure…", null, this::actionNewStructure);
-        addItem(structure, "Open Selected", null, this::actionOpenSelected);
-        addItem(structure, "Rename…", null, this::actionRenameSelection);
-        addItem(structure, "Duplicate", null, this::actionDuplicateSelection);
+        JMenu structure = menu(bar, tr("Structure", "结构"));
+        addItem(structure, tr("New Structure…", "新建结构…"), null, this::actionNewStructure);
+        addItem(structure, tr("Open Selected", "打开所选结构"), null, this::actionOpenSelected);
+        addItem(structure, tr("Rename…", "重命名…"), null, this::actionRenameSelection);
+        addItem(structure, tr("Duplicate", "创建副本"), null, this::actionDuplicateSelection);
         structure.addSeparator();
-        addItem(structure, "Copy Theme to Collection", null, this::applyThemeToCollection);
-        addItem(structure, "Reset Manual Layout", null, this::resetManualLayout);
+        addItem(structure, tr("Copy Theme to Collection", "复制主题到集合"), null, this::applyThemeToCollection);
+        addItem(structure, tr("Reset Manual Layout", "重置手动布局"), null, this::resetManualLayout);
         structure.addSeparator();
-        addItem(structure, "Export SVG…", null, this::actionExportSvg);
-        addItem(structure, "Export Enchainer Script…", null, this::actionExportScript);
+        addItem(structure, tr("Export SVG…", "导出 SVG…"), null, this::actionExportSvg);
+        addItem(structure, tr("Export Enchainer Script…", "导出 Enchainer 脚本…"), null, this::actionExportScript);
         structure.addSeparator();
-        addItem(structure, "Delete", null, this::actionDeleteSelection);
+        addItem(structure, tr("Delete", "删除"), null, this::actionDeleteSelection);
 
-        JMenu view = menu(bar, "View");
-        addItem(view, "Zoom In", "control EQUALS", () -> canvas.zoomIn());
-        addItem(view, "Zoom Out", "control MINUS", () -> canvas.zoomOut());
-        addItem(view, "Fit to Window", "control 0", () -> canvas.fitToView());
-        addItem(view, "Actual Size (100%)", "control 1", () -> canvas.actualSize());
+        JMenu view = menu(bar, tr("View", "视图"));
+        addItem(view, tr("Zoom In", "放大"), "control EQUALS", () -> canvas.zoomIn());
+        addItem(view, tr("Zoom Out", "缩小"), "control MINUS", () -> canvas.zoomOut());
+        addItem(view, tr("Fit to Window", "适配窗口"), "control 0", () -> canvas.fitToView());
+        addItem(view, tr("Actual Size (100%)", "实际大小 (100%)"), "control 1", () -> canvas.actualSize());
         view.addSeparator();
-        addItem(view, "Select Tool", null, () -> setCanvasTool(CanvasPanel.Tool.SELECT));
-        addItem(view, "Move Tool", null, () -> setCanvasTool(CanvasPanel.Tool.ROTATE));
+        addItem(view, tr("Select Tool", "选择工具"), null, () -> setCanvasTool(CanvasPanel.Tool.SELECT));
+        addItem(view, tr("Move Tool", "移动工具"), null, () -> setCanvasTool(CanvasPanel.Tool.ROTATE));
         view.addSeparator();
-        showBracketItem = new JCheckBoxMenuItem("Show Bracket Notation Panel");
+        showBracketItem = new JCheckBoxMenuItem(tr("Show Bracket Notation Panel", "显示括号标记面板"));
+        showBracketItem.setFont(Ui.font(12, Font.PLAIN));
         showBracketItem.setAccelerator(KeyStroke.getKeyStroke("control shift B"));
         showBracketItem.setSelected(bracketPanelVisible);
         showBracketItem.addActionListener(e -> setBracketPanelVisible(showBracketItem.isSelected()));
         view.add(showBracketItem);
 
-        JMenu help = menu(bar, "Help");
-        addItem(help, "Quick Start", "F1", () -> actionHelpTab(0));
-        addItem(help, "Mouse & Keyboard Shortcuts", null, () -> actionHelpTab(1));
-        addItem(help, "File Formats & Scope", null, () -> actionHelpTab(2));
+        JMenu help = menu(bar, tr("Help", "帮助"));
+        addItem(help, tr("Quick Start", "快速上手"), "F1", () -> actionHelpTab(0));
+        addItem(help, tr("Mouse & Keyboard Shortcuts", "鼠标与键盘快捷键"), null, () -> actionHelpTab(1));
+        addItem(help, tr("File Formats & Scope", "文件格式与范围"), null, () -> actionHelpTab(2));
         help.addSeparator();
-        addItem(help, "About Enchainer", null, () -> actionHelpTab(3));
+        addItem(help, tr("About Enchainer", "关于 Enchainer"), null, () -> actionHelpTab(3));
+
+        bar.add(Box.createHorizontalGlue());
+        JMenu language = menu(bar, tr("Language", "语言"));
+        language.setToolTipText(tr("Switch the interface language", "切换界面语言"));
+        ButtonGroup group = new ButtonGroup();
+        JRadioButtonMenuItem english = new JRadioButtonMenuItem("English", I18n.language() == I18n.Language.ENGLISH);
+        JRadioButtonMenuItem chinese = new JRadioButtonMenuItem("中文", I18n.language() == I18n.Language.CHINESE);
+        for (JRadioButtonMenuItem item : new JRadioButtonMenuItem[]{english, chinese}) {
+            item.setFont(Ui.font(12, Font.PLAIN));
+            group.add(item);
+            language.add(item);
+        }
+        english.addActionListener(e -> setLanguage(I18n.Language.ENGLISH));
+        chinese.addActionListener(e -> setLanguage(I18n.Language.CHINESE));
+        bar.add(language);
         setJMenuBar(bar);
     }
 
@@ -448,6 +434,86 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         item.addActionListener(e -> action.run());
         menu.add(item);
         return item;
+    }
+
+    /**
+     * Switches between English and Chinese and rebuilds the window in the new language.
+     */
+    public void setLanguage(I18n.Language language) {
+        if (language == null || language == I18n.language()) return;
+        I18n.setLanguage(language);
+        java.util.Locale.setDefault(language.locale());
+        // Re-install the look and feel defaults so FlatLaf's own resource bundle
+        // (file chooser labels, option pane buttons, etc.) follows the new locale.
+        Ui.setupLookAndFeel();
+        HelpDialog.refreshLanguage();
+        rebuildForLanguage();
+    }
+
+    private void rebuildForLanguage() {
+        RnaStructure structure = currentStructure;
+        Set<String> savedSelection = new LinkedHashSet<>(selection);
+        CanvasPanel.Tool savedTool = canvas.getTool();
+        String savedMode = canvas.getSelectionMode();
+        boolean wasBracketVisible = bracketPanelVisible;
+        int outerDivider = outerSplit.getDividerLocation();
+        int rightDivider = rightSplit.getDividerLocation();
+        int centerDivider = centerSplit.getDividerLocation();
+        int width = getWidth();
+
+        getContentPane().removeAll();
+        setJMenuBar(null);
+        structureDependent.clear();
+
+        canvas = new CanvasPanel(this);
+        projectPanel = new ProjectPanel(this);
+        inspector = new InspectorPanel(this);
+        bracketEditor = new BracketEditorPanel(this);
+        buildUi();
+        buildMenuBar();
+        canvas.setTool(savedTool);
+        canvas.setSelectionMode(savedMode);
+
+        if (structure != null) {
+            currentLayout = LayoutEngine.layout(structure);
+            canvas.setStructure(structure, currentLayout, false);
+        }
+        if (wasBracketVisible) {
+            centerSplit.setBottomComponent(bracketEditor);
+            bracketPanelVisible = true;
+        } else {
+            bracketPanelVisible = false;
+        }
+        projectPanel.refresh();
+        if (structure != null) projectPanel.selectStructure(structure);
+        bracketEditor.reload(true);
+        selection.clear();
+        selection.addAll(savedSelection);
+        canvas.setSelection(selection);
+        inspector.refresh(true);
+        updateTitle();
+        updateHistoryState();
+        updateToolbarState();
+        updateToolButtonStyles();
+        updateBracketToggleStyle();
+        dividersInitialized = false;
+        validate();
+        if (wasBracketVisible) {
+            centerSplit.setDividerLocation(Math.max(120, centerDivider > 0 ? centerDivider : (int) (getHeight() * 0.62)));
+        }
+        if (width > 0) {
+            outerSplit.setDividerLocation(Math.max(200, Math.clamp(getWidth() - 700, 200, outerDivider > 0 ? outerDivider : 270)));
+            rightSplit.setDividerLocation(Math.max(300, rightDivider > 0 ? rightDivider : getWidth() - 360));
+            dividersInitialized = true;
+        } else {
+            SwingUtilities.invokeLater(this::initializeDividers);
+        }
+        SwingUtilities.invokeLater(() -> {
+            if (structure != null) canvas.fitToView();
+        });
+        setStatus(tr("Language switched to English.", "界面语言已切换为中文。"));
+        revalidate();
+        repaint();
     }
 
     // ================================================================== app state accessors / host callbacks
@@ -510,8 +576,8 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     }
 
     private void updateTitle() {
-        String projectName = project == null ? "Untitled project" : project.name();
-        String suffix = dirty ? "  •  modified" : "";
+        String projectName = project == null ? tr("Untitled project", "未命名项目") : project.name();
+        String suffix = dirty ? tr("  •  modified", "  •  已修改") : "";
         String current = currentStructure == null ? "" : "  —  " + currentStructure.name();
         setTitle("Enchainer  ·  " + projectName + current + suffix);
     }
@@ -533,13 +599,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             updateTitle();
             updateHistoryState();
             updateToolbarState();
-            setStatus("This project has no structures yet. Create one with Ctrl+N or import RNA structure files.");
+            setStatus(tr("This project has no structures yet. Create one with Ctrl+N or import RNA structure files.", "该项目中还没有结构。可按 Ctrl+N 新建，或导入 RNA 结构文件。"));
         }
     }
 
     private RnaStructure firstStructure(Project p) {
         for (StructureCollection c : p.collections()) {
-            if (!c.structures().isEmpty()) return c.structures().get(0);
+            if (!c.structures().isEmpty()) return c.structures().getFirst();
         }
         return null;
     }
@@ -565,7 +631,9 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         updateToolbarState();
     }
 
-    /** Called by the project tree when the user picks a structure. */
+    /**
+     * Called by the project tree when the user picks a structure.
+     */
     public void onTreeStructureSelected(RnaStructure s) {
         activeCollection = project.collectionOf(s);
         if (s != currentStructure) openStructure(s, true);
@@ -574,13 +642,14 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
 
     public void onTreeCollectionSelected(StructureCollection c) {
         activeCollection = c;
-        setStatus("Active collection: " + c.name() + " · " + c.structures().size() + " structures. New and imported structures go here.");
+        setStatus(tr("Active collection: " + c.name() + " · " + c.structures().size() + " structures. New and imported structures go here.", "当前集合：" + c.name() + " · " + c.structures().size() + " 个结构。新建和导入的结构将进入此集合。"));
     }
 
     public void onTreeProjectSelected() {
         if (currentStructure != null) activeCollection = project.collectionOf(currentStructure);
-        else if (activeCollection == null && !project.collections().isEmpty()) activeCollection = project.collections().get(0);
-        setStatus("Project: " + project.name() + " · " + project.collections().size() + " collections · " + project.structureCount() + " structures.");
+        else if (activeCollection == null && !project.collections().isEmpty())
+            activeCollection = project.collections().getFirst();
+        setStatus(tr("Project: " + project.name() + " · " + project.collections().size() + " collections · " + project.structureCount() + " structures.", "项目：" + project.name() + " · " + project.collections().size() + " 个集合 · " + project.structureCount() + " 个结构。"));
     }
 
     // ================================================================== theme editing
@@ -623,7 +692,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         canvas.repaint();
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Applied the " + theme.presetName() + " preset to “" + s.name() + "”. The selection is preserved; edits now target the selection.");
+        setStatus(tr("Applied the " + theme.presetName() + " preset to “" + s.name() + "”. The selection is preserved; edits now target the selection.", "已将 " + theme.presetName() + " 预设应用到 “" + s.name() + "”。当前选择保持不变；编辑将作用于所选对象。"));
     }
 
     public void resetStyleScope() {
@@ -643,8 +712,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         canvas.repaint();
         inspector.refresh(false);
         updateHistoryState();
-        setStatus(keys.isEmpty() ? "Theme reset to its preset for the whole structure."
-                : "Selection style reset to the underlying region / preset colours.");
+        setStatus(keys.isEmpty() ? tr("Theme reset to its preset for the whole structure.", "整个结构的主题已重置为预设。") : tr("Selection style reset to the underlying region / preset colours.", "所选样式已重置为区域或预设样式。"));
     }
 
     private void resetWholeTheme() {
@@ -659,7 +727,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         canvas.repaint();
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Theme reset to the " + theme.presetName() + " preset.");
+        setStatus(tr("Theme reset to the " + theme.presetName() + " preset.", "主题已重置为 " + theme.presetName() + " 预设。"));
     }
 
     public void applyThemeToCollection() {
@@ -677,13 +745,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             copied++;
         }
         if (copied == 0) {
-            setStatus("This collection has no other structures to receive the theme.");
+            setStatus(tr("This collection has no other structures to receive the theme.", "该集合中没有其他结构可接收此主题。"));
             return;
         }
         markDirty(true);
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Copied the theme of “" + s.name() + "” to " + copied + " other structure" + (copied == 1 ? "" : "s") + " in “" + collection.name() + "”.");
+        setStatus(tr("Copied the theme of “" + s.name() + "” to " + copied + " other structure" + (copied == 1 ? "" : "s") + " in “" + collection.name() + "”.", "已将 “" + s.name() + "” 的主题复制到 “" + collection.name() + "” 中的另外 " + copied + " 个结构。"));
     }
 
     public void undoTheme() {
@@ -694,7 +762,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         canvas.repaint();
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Undid the last theme edit.");
+        setStatus(tr("Undid the last theme edit.", "已撤销上一次主题编辑。"));
     }
 
     public void redoTheme() {
@@ -705,7 +773,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         canvas.repaint();
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Redid the theme edit.");
+        setStatus(tr("Redid the theme edit.", "已重做主题编辑。"));
     }
 
     // ================================================================== layout editing
@@ -724,7 +792,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         markDirty(true);
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Manual rotations cleared. The automatic layout has been re-applied and fitted.");
+        setStatus(tr("Manual rotations cleared. The automatic layout has been re-applied and fitted.", "已清除手动旋转，重新应用自动布局并适配视图。"));
     }
 
     private void editLayout(java.util.function.Consumer<LayoutModel> mutator, String successMessage) {
@@ -743,16 +811,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         setStatus(successMessage);
     }
 
-    private static final class RotationTarget {
-        final boolean helix;
-        final int id;
-        final double angle;
-
-        RotationTarget(boolean helix, int id, double angle) {
-            this.helix = helix;
-            this.id = id;
-            this.angle = angle;
-        }
+    private record RotationTarget(boolean helix, int id, double angle) {
     }
 
     private RotationTarget rotationTarget(RnaStructure s, Set<String> keys) {
@@ -789,8 +848,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (helixId != null && helixId >= 0 && helixId < index.helices().size()) {
             return new RotationTarget(true, helixId, s.layoutModel().helixAngle(helixId));
         }
-        if (junctionId != null && junctionId >= 0 && junctionId < index.junctions().size()
-                && !index.junction(junctionId).childHelices.isEmpty()) {
+        if (junctionId != null && junctionId >= 0 && junctionId < index.junctions().size() && !index.junction(junctionId).childHelices.isEmpty()) {
             return new RotationTarget(false, junctionId, s.layoutModel().junctionAngle(junctionId));
         }
         return null;
@@ -801,13 +859,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (s == null) return;
         RotationTarget target = rotationTarget(s, selection);
         if (target == null) {
-            setStatus("Select a helix, branch, junction or paired residue first.");
+            setStatus(tr("Select a helix, branch, junction or paired residue first.", "请先选择螺旋、分支、连接区或已配对残基。"));
             return;
         }
         if (target.helix) {
-            editLayout(m -> m.addHelixAngle(target.id, delta), "Rotated helix branch H" + target.id + " by " + signed(delta) + "°.");
+            editLayout(m -> m.addHelixAngle(target.id, delta), tr("Rotated helix branch H", "已旋转螺旋分支 H") + target.id + tr(" by ", " ") + signed(delta) + "°。");
         } else {
-            editLayout(m -> m.addJunctionAngle(target.id, delta), "Rotated the branches of junction J" + target.id + " by " + signed(delta) + "°.");
+            editLayout(m -> m.addJunctionAngle(target.id, delta), tr("Rotated the branches of junction J", "已旋转连接区 J") + target.id + tr(" by ", " 的分支 ") + signed(delta) + "°。");
         }
     }
 
@@ -816,8 +874,80 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (s == null) return;
         RotationTarget target = rotationTarget(s, selection);
         if (target == null || Math.abs(target.angle) < 1e-6) return;
-        if (target.helix) editLayout(m -> m.setHelixAngle(target.id, 0), "Reset helix branch H" + target.id + " to its automatic angle.");
-        else editLayout(m -> m.setJunctionAngle(target.id, 0), "Reset junction J" + target.id + " to its automatic angle.");
+        if (target.helix)
+            editLayout(m -> m.setHelixAngle(target.id, 0), tr("Reset helix branch H" + target.id + " to its automatic angle.", "螺旋分支 H" + target.id + " 已重置为自动角度。"));
+        else
+            editLayout(m -> m.setJunctionAngle(target.id, 0), tr("Reset junction J" + target.id + " to its automatic angle.", "连接区 J" + target.id + " 已重置为自动角度。"));
+    }
+
+    /**
+     * Junction whose ring size the current selection addresses, or -1.
+     */
+    public int selectedRingJunctionId() {
+        RnaStructure s = currentStructure;
+        if (s == null || selection.isEmpty()) return -1;
+        StructureIndex index = s.index();
+        for (String key : selection) {
+            if (key == null || key.indexOf(':') < 0) continue;
+            String type = key.substring(0, key.indexOf(':'));
+            int id;
+            try {
+                id = Integer.parseInt(key.substring(key.indexOf(':') + 1));
+            } catch (NumberFormatException ex) {
+                continue;
+            }
+            switch (type) {
+                case "J" -> {
+                    if (id >= 0 && id < index.junctions().size()) return id;
+                }
+                case "H", "BR" -> {
+                    if (id >= 0 && id < index.helices().size()) return index.helix(id).parentJunctionId;
+                }
+                case "R", "P" -> {
+                    if (id < 0 || id >= index.length()) continue;
+                    int h = index.helixOfResidue(id);
+                    if (h >= 0) return index.helix(h).parentJunctionId;
+                    int j = index.junctionOfResidue(id);
+                    if (j >= 0) return j;
+                }
+                default -> {
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Live preview while the ring-size slider is dragged (undo is recorded once by the caller).
+     */
+    public void previewRingScale(double scale) {
+        RnaStructure s = currentStructure;
+        if (s == null) return;
+        int junctionId = selectedRingJunctionId();
+        if (junctionId < 0) return;
+        LayoutModel model = s.layoutModel().copy();
+        model.setJunctionScale(junctionId, scale);
+        previewLayout(model);
+    }
+
+    public void resizeSelectionRing(double scale) {
+        RnaStructure s = currentStructure;
+        if (s == null) return;
+        int junctionId = selectedRingJunctionId();
+        if (junctionId < 0) {
+            setStatus(tr("Select a junction, loop, helix or residue first to resize its ring.", "请先选择连接区、圆环、螺旋或残基，再调整圆环大小。"));
+            return;
+        }
+        editLayout(m -> m.setJunctionScale(junctionId, scale), tr("Ring J" + junctionId + " size set to " + Math.round(scale * 100) + "%.", "圆环 J" + junctionId + " 大小已设为 " + Math.round(scale * 100) + "%。"));
+    }
+
+    public void resetSelectionRing() {
+        RnaStructure s = currentStructure;
+        if (s == null) return;
+        int junctionId = selectedRingJunctionId();
+        if (junctionId < 0) return;
+        if (Math.abs(s.layoutModel().junctionScale(junctionId) - 1.0) < 1e-9) return;
+        editLayout(m -> m.setJunctionScale(junctionId, 1.0), tr("Reset junction J" + junctionId + " to its automatic ring size.", "连接区 J" + junctionId + " 已重置为自动圆环大小。"));
     }
 
     public void undoLayout() {
@@ -829,7 +959,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         markDirty(true);
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Undid the last layout move.");
+        setStatus(tr("Undid the last layout move.", "已撤销上一次布局操作。"));
     }
 
     public void redoLayout() {
@@ -841,7 +971,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         markDirty(true);
         inspector.refresh(false);
         updateHistoryState();
-        setStatus("Redid the layout move.");
+        setStatus(tr("Redid the layout move.", "已重做布局操作。"));
     }
 
     private static String signed(double value) {
@@ -853,9 +983,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private void setCanvasTool(CanvasPanel.Tool tool) {
         canvas.setTool(tool);
         updateToolButtonStyles();
-        setStatus(tool == CanvasPanel.Tool.ROTATE
-                ? "Move tool active. Drag a helix branch around its parent junction, or drag inside a loop to rotate its branches."
-                : "Select tool active. Click a residue repeatedly to climb to its pair, helix, junction and branch.");
+        setStatus(tool == CanvasPanel.Tool.ROTATE ? tr("Move tool active. Drag a branch to rotate it, drag inside a loop to rotate it, or Shift-drag a loop to resize its ring.", "移动工具已启用。拖拽分支可旋转，在环内拖拽可旋转圆环，Shift-拖拽圆环可调整大小。") : tr("Select tool active. Click a residue repeatedly to climb to its pair, helix, junction and branch.", "选择工具已启用。重复点击残基可按 碱基对、螺旋、连接区、分支 逐级选择。"));
     }
 
     private void updateToolButtonStyles() {
@@ -863,23 +991,17 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         boolean select = canvas.getTool() == CanvasPanel.Tool.SELECT;
         selectButton.setFont(Ui.font(12, select ? Font.BOLD : Font.PLAIN));
         selectButton.setIcon(Icons.of("select", 15, select ? Ui.ACCENT : Ui.TEXT_SOFT));
-        selectButton.putClientProperty(FlatClientProperties.STYLE, select
-                ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 6,10,6,10;"
-                : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 6,10,6,10;");
+        selectButton.putClientProperty(FlatClientProperties.STYLE, select ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 6,10,6,10;" : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 6,10,6,10;");
         moveButton.setFont(Ui.font(12, select ? Font.PLAIN : Font.BOLD));
         moveButton.setIcon(Icons.of("rotate", 15, select ? Ui.TEXT_SOFT : Ui.ACCENT));
-        moveButton.putClientProperty(FlatClientProperties.STYLE, !select
-                ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 6,10,6,10;"
-                : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 6,10,6,10;");
+        moveButton.putClientProperty(FlatClientProperties.STYLE, !select ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 6,10,6,10;" : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 6,10,6,10;");
         selectButton.repaint();
         moveButton.repaint();
     }
 
     private void updateBracketToggleStyle() {
         if (bracketToggleButton == null) return;
-        bracketToggleButton.putClientProperty(FlatClientProperties.STYLE, bracketPanelVisible
-                ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 5,10,5,10;"
-                : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 5,10,5,10;");
+        bracketToggleButton.putClientProperty(FlatClientProperties.STYLE, bracketPanelVisible ? "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 5,10,5,10;" : "arc: 10; borderWidth: 1; borderColor: #E2E8F0; background: #FFFFFF; foreground: #475569; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 5,10,5,10;");
         bracketToggleButton.setFont(Ui.font(12, bracketPanelVisible ? Font.BOLD : Font.PLAIN));
         bracketToggleButton.setIcon(Icons.of("edit", 15, bracketPanelVisible ? Ui.ACCENT : Ui.TEXT_SOFT));
         bracketToggleButton.repaint();
@@ -890,21 +1012,22 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (!visible) {
             if (centerSplit.getHeight() > 0) {
                 double loc = centerSplit.getDividerLocation();
-                bracketDividerFraction = Math.max(0.35, Math.min(0.9, loc / Math.max(1.0, centerSplit.getHeight())));
+                bracketDividerFraction = Math.clamp(loc / Math.max(1.0, centerSplit.getHeight()), 0.35, 0.9);
             }
             centerSplit.setBottomComponent(null);
             bracketPanelVisible = false;
-            setStatus("Bracket notation panel hidden. Use Ctrl+Shift+B or the View menu to show it.");
+            setStatus(tr("Bracket notation panel hidden. Use Ctrl+Shift+B or the View menu to show it.", "括号标记面板已隐藏。可按 Ctrl+Shift+B 或通过“视图”菜单重新显示。"));
         } else {
             centerSplit.setBottomComponent(bracketEditor);
             bracketPanelVisible = true;
             centerSplit.revalidate();
             SwingUtilities.invokeLater(() -> {
                 int h = centerSplit.getHeight();
-                if (h > 0) centerSplit.setDividerLocation(Math.max(280, Math.min(h - 150, (int) Math.round(h * bracketDividerFraction))));
+                if (h > 0)
+                    centerSplit.setDividerLocation(Math.max(280, Math.min(h - 150, (int) Math.round(h * bracketDividerFraction))));
                 bracketEditor.reload(true);
             });
-            setStatus("Bracket notation panel shown.");
+            setStatus(tr("Bracket notation panel shown.", "括号标记面板已显示。"));
         }
         if (showBracketItem != null) showBracketItem.setSelected(visible);
         updateBracketToggleStyle();
@@ -912,7 +1035,9 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         repaint();
     }
 
-    /** Called by BracketEditorPanel after sequence/pairing were updated successfully. */
+    /**
+     * Called by BracketEditorPanel after sequence/pairing were updated successfully.
+     */
     public void bracketEdited() {
         RnaStructure s = currentStructure;
         if (s == null) return;
@@ -934,7 +1059,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         Set<String> keys = new LinkedHashSet<>();
         keys.add(key);
         setSelection(keys);
-        setStatus("Selected " + key + " from the analysis inventory. It is highlighted on the canvas; use the Style tab to edit it.");
+        setStatus(tr("Selected " + key + " from the analysis inventory. It is highlighted on the canvas; use the Style tab to edit it.", "已从分析列表选择 " + key + "，并在画布中高亮。可在“样式”标签页中编辑。"));
     }
 
     // ================================================================== history / toolbar state
@@ -968,10 +1093,10 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private void openNewStructureDialog() {
         StructureCollection target = activeCollection;
         if (target == null) {
-            target = project.collections().isEmpty() ? project.addCollection("My workspace") : project.collections().get(0);
+            target = project.collections().isEmpty() ? project.addCollection(tr("My workspace", "我的工作区")) : project.collections().getFirst();
             activeCollection = target;
         }
-        String defaultName = Project.uniqueStructureName(target, "New RNA");
+        String defaultName = Project.uniqueStructureName(target, tr("New RNA", "新建 RNA"));
         NewStructureDialog dialog = new NewStructureDialog(this, project, target, defaultName);
         dialog.setVisible(true);
         NewStructureDialog.Result result = dialog.result();
@@ -979,34 +1104,33 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         StructureCollection collection = result.collection() == null ? target : result.collection();
         try {
             RnaStructure s = RnaStructure.create(Project.uniqueStructureName(collection, result.name()), result.sequence(), result.bracket());
-            s.setSourceFormat("Bracket notation");
+            s.setSourceFormat(tr("Bracket notation", "点括号"));
             collection.add(s);
             activeCollection = collection;
             projectPanel.refresh();
             markDirty(true);
             openStructure(s, true);
             projectPanel.selectStructure(s);
-            setStatus("Created “" + s.name() + "” in “" + collection.name() + "”.");
+            setStatus(tr("Created “" + s.name() + "” in “" + collection.name() + "”.", "已在 “" + collection.name() + "” 中创建 “" + s.name() + "”。"));
         } catch (IllegalArgumentException ex) {
-            showError("Could not create structure", ex.getMessage());
+            showError(tr("Could not create structure", "无法创建结构"), ex.getMessage());
         }
     }
 
     public void actionNewCollection() {
-        String base = "New collection";
-        Object input = JOptionPane.showInputDialog(this, "Collection name:", "New collection", JOptionPane.PLAIN_MESSAGE, null, null, base);
+        String base = tr("New collection", "新建集合");
+        Object input = JOptionPane.showInputDialog(this, tr("Collection name:", "集合名称："), tr("New collection", "新建集合"), JOptionPane.PLAIN_MESSAGE, null, null, base);
         if (input == null) return;
         String name = input.toString().trim();
         if (name.isEmpty()) return;
         if (project.collections().stream().anyMatch(c -> c.name().equalsIgnoreCase(name))) {
-            showError("Duplicate collection", "A collection named “" + name + "” already exists.");
+            showError(tr("Duplicate collection", "集合重名"), tr("A collection named “" + name + "” already exists.", "名为 “" + name + "” 的集合已存在。"));
             return;
         }
-        StructureCollection c = project.addCollection(name);
-        activeCollection = c;
+        activeCollection = project.addCollection(name);
         projectPanel.refresh();
         markDirty(true);
-        setStatus("Created collection “" + name + "” and made it the target for new and imported structures.");
+        setStatus(tr("Created collection “" + name + "” and made it the target for new and imported structures.", "已创建集合 “" + name + "”，并将其设为新建和导入结构的目标集合。"));
     }
 
     public void actionOpenSelected() {
@@ -1017,13 +1141,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     public void actionRenameSelection() {
         Object selected = projectPanel.selectedObject();
         if (selected instanceof RnaStructure s) {
-            Object input = JOptionPane.showInputDialog(this, "Structure name:", s.name());
+            Object input = JOptionPane.showInputDialog(this, tr("Structure name:", "结构名称："), s.name());
             if (input == null) return;
             String name = input.toString().trim();
             if (name.isEmpty()) return;
             StructureCollection c = project.collectionOf(s);
             if (c != null && c.structures().stream().anyMatch(o -> o != s && o.name().equalsIgnoreCase(name))) {
-                showError("Duplicate structure name", "Another structure in this collection is already called “" + name + "”.");
+                showError(tr("Duplicate structure name", "结构重名"), tr("Another structure in this collection is already called “" + name + "”.", "该集合中已有另一个名为 “" + name + "” 的结构。"));
                 return;
             }
             s.setName(name);
@@ -1032,22 +1156,22 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             projectPanel.selectStructure(s);
             canvas.repaint();
             updateTitle();
-            setStatus("Renamed structure to “" + name + "”.");
+            setStatus(tr("Renamed structure to “" + name + "”.", "结构已重命名为 “" + name + "”。"));
         } else if (selected instanceof StructureCollection c) {
-            Object input = JOptionPane.showInputDialog(this, "Collection name:", c.name());
+            Object input = JOptionPane.showInputDialog(this, tr("Collection name:", "集合名称："), c.name());
             if (input == null) return;
             String name = input.toString().trim();
             if (name.isEmpty()) return;
             if (project.collections().stream().anyMatch(o -> o != c && o.name().equalsIgnoreCase(name))) {
-                showError("Duplicate collection name", "Another collection is already called “" + name + "”.");
+                showError(tr("Duplicate collection name", "集合重名"), tr("Another collection is already called “" + name + "”.", "已有另一个名为 “" + name + "” 的集合。"));
                 return;
             }
             c.setName(name);
             markDirty(true);
             projectPanel.refresh();
-            setStatus("Renamed collection to “" + name + "”.");
+            setStatus(tr("Renamed collection to “" + name + "”.", "集合已重命名为 “" + name + "”。"));
         } else {
-            Object input = JOptionPane.showInputDialog(this, "Project name:", project.name());
+            Object input = JOptionPane.showInputDialog(this, tr("Project name:", "项目名称："), project.name());
             if (input == null) return;
             String name = input.toString().trim();
             if (name.isEmpty()) return;
@@ -1055,7 +1179,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             markDirty(true);
             projectPanel.refresh();
             updateTitle();
-            setStatus("Renamed project to “" + name + "”.");
+            setStatus(tr("Renamed project to “" + name + "”.", "项目已重命名为 “" + name + "”。"));
         }
     }
 
@@ -1065,14 +1189,14 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (s == null) return;
         StructureCollection c = project.collectionOf(s);
         if (c == null) return;
-        RnaStructure copy = s.duplicate(Project.uniqueStructureName(c, s.name() + " copy"));
+        RnaStructure copy = s.duplicate(Project.uniqueStructureName(c, s.name() + tr(" copy", " 副本")));
         c.add(copy);
         activeCollection = c;
         projectPanel.refresh();
         markDirty(true);
         openStructure(copy, true);
         projectPanel.selectStructure(copy);
-        setStatus("Duplicated “" + s.name() + "” as “" + copy.name() + "” (theme and layout included).");
+        setStatus(tr("Duplicated “" + s.name() + "” as “" + copy.name() + "” (theme and layout included).", "已创建 “" + s.name() + "” 的副本 “" + copy.name() + "”（包含主题和布局）。"));
     }
 
     public void actionDeleteSelection() {
@@ -1080,33 +1204,32 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         if (selected instanceof RnaStructure s) {
             StructureCollection c = project.collectionOf(s);
             if (c == null) return;
-            int answer = JOptionPane.showConfirmDialog(this, "Delete structure “" + s.name() + "” from “" + c.name() + "”?\nThis cannot be undone.",
-                    "Delete structure", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            int answer = JOptionPane.showConfirmDialog(this, tr("Delete structure “" + s.name() + "” from “" + c.name() + "”?\nThis cannot be undone.", "要从 “" + c.name() + "” 中删除结构 “" + s.name() + "” 吗？\n此操作无法撤销。"), tr("Delete structure", "删除结构"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION) return;
             c.remove(s);
             markDirty(true);
             projectPanel.refresh();
             if (s == currentStructure) {
-                RnaStructure next = !c.structures().isEmpty() ? c.structures().get(0) : firstStructure(project);
+                RnaStructure next = !c.structures().isEmpty() ? c.structures().getFirst() : firstStructure(project);
                 if (next != null) openStructure(next, true);
                 else openFirstStructure(true);
             }
             updateTitle();
-            setStatus("Deleted structure “" + s.name() + "”.");
+            setStatus(tr("Deleted structure “" + s.name() + "”.", "已删除结构 “" + s.name() + "”。"));
         } else if (selected instanceof StructureCollection c) {
             int count = c.structures().size();
-            int answer = JOptionPane.showConfirmDialog(this, "Delete collection “" + c.name() + "”" + (count > 0 ? " and its " + count + " structures" : "") + "?\nThis cannot be undone.",
-                    "Delete collection", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            int answer = JOptionPane.showConfirmDialog(this, tr("Delete collection “" + c.name() + "”" + (count > 0 ? " and its " + count + " structures" : "") + "?\nThis cannot be undone.", "要删除集合 “" + c.name() + "”" + (count > 0 ? " 及其中的 " + count + " 个结构" : "") + " 吗？\n此操作无法撤销。"), tr("Delete collection", "删除集合"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (answer != JOptionPane.YES_OPTION) return;
             boolean removedCurrent = c.structures().contains(currentStructure);
             project.collections().remove(c);
-            if (activeCollection == c) activeCollection = project.collections().isEmpty() ? null : project.collections().get(0);
+            if (activeCollection == c)
+                activeCollection = project.collections().isEmpty() ? null : project.collections().getFirst();
             markDirty(true);
             projectPanel.refresh();
             if (removedCurrent) openFirstStructure(true);
             else projectPanel.selectStructure(currentStructure);
             updateTitle();
-            setStatus("Deleted collection “" + c.name() + "”.");
+            setStatus(tr("Deleted collection “" + c.name() + "”.", "已删除集合 “" + c.name() + "”。"));
         }
     }
 
@@ -1115,15 +1238,14 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     public void actionImportFiles() {
         StructureCollection target = activeCollection;
         if (target == null) {
-            target = project.collections().isEmpty() ? project.addCollection("Imported structures") : project.collections().get(0);
+            target = project.collections().isEmpty() ? project.addCollection(tr("Imported structures", "导入的结构")) : project.collections().getFirst();
             activeCollection = target;
         }
-        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
-        chooser.setDialogTitle("Import RNA structures");
+        JFileChooser chooser = newChooser();
+        chooser.setDialogTitle(tr("Import RNA structures", "导入 RNA 结构"));
         chooser.setMultiSelectionEnabled(true);
-        chooser.setFileFilter(new FileNameExtensionFilter("RNA structures (" + String.join(", ", StructureParser.SUPPORTED_EXTENSIONS) + ")",
-                StructureParser.SUPPORTED_EXTENSIONS.toArray(String[]::new)));
-        chooser.addChoosableFileFilter(new FileNameExtensionFilter("All files", "*.*"));
+        chooser.setFileFilter(new FileNameExtensionFilter(tr("RNA structures (", "RNA 结构 (") + String.join(", ", StructureParser.SUPPORTED_EXTENSIONS) + ")", StructureParser.SUPPORTED_EXTENSIONS.toArray(String[]::new)));
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter(tr("All files", "所有文件"), "*.*"));
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File[] files = chooser.getSelectedFiles();
         if (files == null || files.length == 0) {
@@ -1135,12 +1257,12 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         for (File f : files) paths.add(f.toPath());
         List<String> errors = new ArrayList<>();
         List<RnaStructure> imported = importIntoCollection(target, paths, errors);
-        finishImport(imported, errors, "Imported " + imported.size() + " structure" + (imported.size() == 1 ? "" : "s") + " into “" + target.name() + "”.");
+        finishImport(imported, errors, tr("Imported " + imported.size() + " structure" + (imported.size() == 1 ? "" : "s") + " into “" + target.name() + "”.", "已导入 " + imported.size() + " 个结构到 “" + target.name() + "”。"));
     }
 
     public void actionImportFolder() {
-        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
-        chooser.setDialogTitle("Import folder as collections");
+        JFileChooser chooser = newChooser();
+        chooser.setDialogTitle(tr("Import folder as collections", "按文件夹导入为集合"));
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File selected = chooser.getSelectedFile();
@@ -1159,7 +1281,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             List<Path> rootFiles = new ArrayList<>();
             for (Path p : top) if (Files.isRegularFile(p) && StructureParser.isSupportedFile(p)) rootFiles.add(p);
             if (!rootFiles.isEmpty()) {
-                String base = rootDir.getFileName() == null ? "Imported" : rootDir.getFileName().toString();
+                String base = rootDir.getFileName() == null ? tr("Imported", "导入") : rootDir.getFileName().toString();
                 groups.put(project.addCollection(Project.uniqueCollectionName(project, base)), rootFiles);
             }
             for (Path p : top) {
@@ -1175,8 +1297,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             }
             if (groups.isEmpty()) {
                 setCursor(Cursor.getDefaultCursor());
-                JOptionPane.showMessageDialog(this, "No supported structure files were found in that folder.\nSupported: " + String.join(", ", StructureParser.SUPPORTED_EXTENSIONS),
-                        "Nothing to import", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, tr("No supported structure files were found in that folder.\nSupported: " + String.join(", ", StructureParser.SUPPORTED_EXTENSIONS), "该文件夹中没有找到受支持的结构文件。\n支持的扩展名：" + String.join(", ", StructureParser.SUPPORTED_EXTENSIONS)), tr("Nothing to import", "没有可导入的内容"), JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             for (Map.Entry<StructureCollection, List<Path>> group : groups.entrySet()) {
@@ -1188,14 +1309,14 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
                     imported.addAll(added);
                 }
             }
-            if (activeCollection == null && !project.collections().isEmpty()) activeCollection = project.collections().get(0);
+            if (activeCollection == null && !project.collections().isEmpty())
+                activeCollection = project.collections().getFirst();
         } catch (IOException ex) {
             errors.add(rootDir + ": " + ex.getMessage());
         } finally {
             setCursor(Cursor.getDefaultCursor());
         }
-        finishImport(imported, errors, "Imported " + imported.size() + " structure" + (imported.size() == 1 ? "" : "s") + " from "
-                + groups.size() + " folder group" + (groups.size() == 1 ? "" : "s") + ".");
+        finishImport(imported, errors, tr("Imported " + imported.size() + " structure" + (imported.size() == 1 ? "" : "s") + " from " + groups.size() + " folder group" + (groups.size() == 1 ? "" : "s") + ".", "已从 " + groups.size() + " 个文件夹分组导入 " + imported.size() + " 个结构。"));
     }
 
     private List<RnaStructure> importIntoCollection(StructureCollection collection, List<Path> files, List<String> errors) {
@@ -1223,17 +1344,17 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
 
     private void finishImport(List<RnaStructure> imported, List<String> errors, String summary) {
         if (!imported.isEmpty()) {
-            activeCollection = project.collectionOf(imported.get(0));
+            activeCollection = project.collectionOf(imported.getFirst());
             projectPanel.refresh();
             markDirty(true);
-            openStructure(imported.get(0), true);
-            projectPanel.selectStructure(imported.get(0));
-            setStatus(summary + (errors.isEmpty() ? "" : " " + errors.size() + " file(s) failed."));
+            openStructure(imported.getFirst(), true);
+            projectPanel.selectStructure(imported.getFirst());
+            setStatus(summary + (errors.isEmpty() ? "" : tr(" " + errors.size() + " file(s) failed.", " " + errors.size() + " 个文件失败。")));
         } else {
-            setStatus("Import failed: no structures were added.");
+            setStatus(tr("Import failed: no structures were added.", "导入失败：没有添加任何结构。"));
         }
         if (!errors.isEmpty()) {
-            String title = imported.isEmpty() ? "Import failed" : "Some files could not be imported";
+            String title = imported.isEmpty() ? tr("Import failed", "导入失败") : tr("Some files could not be imported", "部分文件无法导入");
             showTextDialog(title, String.join("\n", errors), imported.isEmpty());
         }
     }
@@ -1241,51 +1362,49 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     // ================================================================== project file actions
 
     public void actionNewProject() {
-        if (!confirmDiscardOrSave("creating a new project")) return;
-        Project fresh = new Project("Untitled project");
-        fresh.addCollection("My workspace");
+        if (!confirmDiscardOrSave(tr("creating a new project", "创建新项目"))) return;
+        Project fresh = new Project(tr("Untitled project", "未命名项目"));
+        fresh.addCollection(tr("My workspace", "我的工作区"));
         project = fresh;
         projectFile = null;
         dirty = false;
-        activeCollection = fresh.collections().get(0);
+        activeCollection = fresh.collections().getFirst();
         selection.clear();
         lastThemeCoalesceKey = null;
         projectPanel.refresh();
         openFirstStructure(true);
         projectPanel.refresh();
         updateTitle();
-        setStatus("Created a new empty project. Use New structure or Import to add RNA 2Ds.");
+        setStatus(tr("Created a new empty project. Use New structure or Import to add RNA 2Ds.", "已创建新的空项目。可使用“新建结构”或“导入”添加 RNA 二维结构。"));
     }
 
     public void actionOpenProject() {
-        if (!confirmDiscardOrSave("opening another project")) return;
-        JFileChooser chooser = projectChooser("Open Enchainer project");
+        if (!confirmDiscardOrSave(tr("opening another project", "打开其他项目"))) return;
+        JFileChooser chooser = projectChooser(tr("Open Enchainer project", "打开 Enchainer 工程"));
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File file = chooser.getSelectedFile();
         if (file == null) return;
         lastDirectory = chooser.getCurrentDirectory().toPath();
         try {
-            Project loaded = ProjectStore.load(file.toPath());
-            project = loaded;
+            project = ProjectStore.load(file.toPath());
             projectFile = file.toPath();
             dirty = false;
-            activeCollection = project.collections().isEmpty() ? null : project.collections().get(0);
+            activeCollection = project.collections().isEmpty() ? null : project.collections().getFirst();
             projectPanel.refresh();
             openFirstStructure(true);
             projectPanel.refresh();
             updateTitle();
-            setStatus("Opened project “" + project.name() + "” from " + file.getName() + ".");
+            setStatus(tr("Opened project “" + project.name() + "” from " + file.getName() + ".", "已从 " + file.getName() + " 打开项目 “" + project.name() + "”。"));
         } catch (IOException | RuntimeException ex) {
-            showError("Could not open project", ex.getMessage());
+            showError(tr("Could not open project", "无法打开项目"), ex.getMessage());
         }
     }
 
     public boolean saveProject(boolean saveAs) {
         Path target = projectFile;
         if (saveAs || target == null) {
-            JFileChooser chooser = projectChooser("Save Enchainer project");
-            chooser.setSelectedFile(new File((lastDirectory == null ? Path.of(System.getProperty("user.home")) : lastDirectory)
-                    .resolve(sanitizeFileName(project.name()) + "." + ProjectStore.EXTENSION).toFile().getName()));
+            JFileChooser chooser = projectChooser(tr("Save Enchainer project", "保存 Enchainer 工程"));
+            chooser.setSelectedFile(new File((lastDirectory == null ? Path.of(System.getProperty("user.home")) : lastDirectory).resolve(sanitizeFileName(project.name()) + "." + ProjectStore.EXTENSION).toFile().getName()));
             if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return false;
             File file = chooser.getSelectedFile();
             if (file == null) return false;
@@ -1298,30 +1417,39 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
             projectFile = target;
             dirty = false;
             updateTitle();
-            setStatus("Project saved to " + target + ".");
+            setStatus(tr("Project saved to " + target + ".", "项目已保存到 " + target + "。"));
             return true;
         } catch (IOException | RuntimeException ex) {
-            showError("Could not save project", ex.getMessage());
+            showError(tr("Could not save project", "无法保存项目"), ex.getMessage());
             return false;
         }
     }
 
     private JFileChooser projectChooser(String title) {
-        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
+        JFileChooser chooser = newChooser();
         chooser.setDialogTitle(title);
-        chooser.setFileFilter(new FileNameExtensionFilter("Enchainer project (*.enchainer)", ProjectStore.EXTENSION));
+        chooser.setFileFilter(new FileNameExtensionFilter(tr("Enchainer project (*.enchainer)", "Enchainer 工程 (*.enchainer)"), ProjectStore.EXTENSION));
+        return chooser;
+    }
+
+    /**
+     * Creates a file chooser whose built-in labels follow the application language.
+     */
+    private JFileChooser newChooser() {
+        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
+        chooser.setLocale(I18n.language().locale());
+        chooser.updateUI();
+        chooser.setFont(Ui.font(12, Font.PLAIN));
         return chooser;
     }
 
     private boolean confirmSaveIfDirty() {
-        return confirmDiscardOrSave("continuing");
+        return confirmDiscardOrSave(tr("continuing", "继续"));
     }
 
     private boolean confirmDiscardOrSave(String action) {
         if (!dirty) return true;
-        int answer = JOptionPane.showConfirmDialog(this,
-                "Save changes to project “" + project.name() + "” before " + action + "?",
-                "Unsaved changes", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        int answer = JOptionPane.showConfirmDialog(this, tr("Save changes to project “" + project.name() + "” before " + action + "?", "在" + action + "之前保存对项目 “" + project.name() + "” 的更改吗？"), tr("Unsaved changes", "未保存的更改"), JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (answer == JOptionPane.YES_OPTION) return saveProject(false);
         return answer == JOptionPane.NO_OPTION;
     }
@@ -1331,9 +1459,9 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     public void actionExportSvg() {
         RnaStructure s = currentStructure;
         if (s == null) return;
-        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
-        chooser.setDialogTitle("Export current drawing as SVG");
-        chooser.setFileFilter(new FileNameExtensionFilter("Scalable Vector Graphics (*.svg)", "svg"));
+        JFileChooser chooser = newChooser();
+        chooser.setDialogTitle(tr("Export current drawing as SVG", "将当前图形导出为 SVG"));
+        chooser.setFileFilter(new FileNameExtensionFilter(tr("Scalable Vector Graphics (*.svg)", "可缩放矢量图形 (*.svg)"), "svg"));
         chooser.setSelectedFile(new File(sanitizeFileName(s.name()) + ".svg"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File file = chooser.getSelectedFile();
@@ -1343,18 +1471,18 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         lastDirectory = chooser.getCurrentDirectory().toPath();
         try {
             SvgExporter.write(target, s, currentLayout);
-            setStatus("Exported editable SVG to " + target + ".");
+            setStatus(tr("Exported editable SVG to " + target + ".", "已导出可编辑 SVG 到 " + target + "。"));
         } catch (IOException | RuntimeException ex) {
-            showError("Could not export SVG", ex.getMessage());
+            showError(tr("Could not export SVG", "无法导出 SVG"), ex.getMessage());
         }
     }
 
     public void actionExportScript() {
         RnaStructure s = currentStructure;
         if (s == null) return;
-        JFileChooser chooser = new JFileChooser(lastDirectory == null ? null : lastDirectory.toFile());
-        chooser.setDialogTitle("Export Enchainer script");
-        chooser.setFileFilter(new FileNameExtensionFilter("Enchainer script (*.ench)", "ench"));
+        JFileChooser chooser = newChooser();
+        chooser.setDialogTitle(tr("Export Enchainer script", "导出 Enchainer 脚本"));
+        chooser.setFileFilter(new FileNameExtensionFilter(tr("Enchainer script (*.ench)", "Enchainer 脚本 (*.ench)"), "ench"));
         chooser.setSelectedFile(new File(sanitizeFileName(s.name()) + ".ench"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File file = chooser.getSelectedFile();
@@ -1364,9 +1492,9 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         lastDirectory = chooser.getCurrentDirectory().toPath();
         try {
             Files.writeString(target, ScriptExporter.toScript(s));
-            setStatus("Exported Enchainer script to " + target + ".");
+            setStatus(tr("Exported Enchainer script to " + target + ".", "已导出 Enchainer 脚本到 " + target + "。"));
         } catch (IOException | RuntimeException ex) {
-            showError("Could not export script", ex.getMessage());
+            showError(tr("Could not export script", "无法导出脚本"), ex.getMessage());
         }
     }
 
@@ -1390,8 +1518,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
 
     private boolean confirmOverwrite(Path target) {
         if (target == null || !Files.exists(target)) return true;
-        int answer = JOptionPane.showConfirmDialog(this, "“" + target.getFileName() + "” already exists.\nReplace it?",
-                "Replace file", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        int answer = JOptionPane.showConfirmDialog(this, tr("“" + target.getFileName() + "” already exists.\nReplace it?", "“" + target.getFileName() + "” 已存在。\n要替换吗？"), tr("Replace file", "替换文件"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         return answer == JOptionPane.YES_OPTION;
     }
 
@@ -1408,7 +1535,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     }
 
     private void showError(String title, String message) {
-        JOptionPane.showMessageDialog(this, message == null ? "Unknown error" : message, title, JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, message == null ? tr("Unknown error", "未知错误") : message, title, JOptionPane.ERROR_MESSAGE);
     }
 
     private void showTextDialog(String title, String text, boolean error) {

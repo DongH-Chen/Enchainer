@@ -92,6 +92,14 @@ class CanvasInteractionTest {
         dispatch(MouseEvent.MOUSE_RELEASED, to, 0, MouseEvent.BUTTON1, 0);
     }
 
+    private void shiftDrag(Point from, Point to) {
+        int down = InputEvent.BUTTON1_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK;
+        dispatch(MouseEvent.MOUSE_PRESSED, from, down, MouseEvent.BUTTON1, 0);
+        dispatch(MouseEvent.MOUSE_DRAGGED, new Point((from.x + to.x) / 2, (from.y + to.y) / 2), down, MouseEvent.NOBUTTON, 0);
+        dispatch(MouseEvent.MOUSE_DRAGGED, to, down, MouseEvent.NOBUTTON, 0);
+        dispatch(MouseEvent.MOUSE_RELEASED, to, InputEvent.SHIFT_DOWN_MASK, MouseEvent.BUTTON1, 0);
+    }
+
     private void dispatch(int id, Point p, int modifiers, int button, int clickCount) {
         MouseEvent event = new MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, p.x, p.y, clickCount, false, button);
         canvas.dispatchEvent(event);
@@ -171,6 +179,23 @@ class CanvasInteractionTest {
         click(0, 0);
         assertEquals(Set.of("R:0"), app.selection());
         assertTrue(s.layoutModel().isEmpty(), "a click without movement must not rotate anything");
+    }
+
+    @Test
+    void shiftDraggingInsideALoopResizesItsRingAndCreatesOneUndoStep() throws Exception {
+        RnaStructure s = app.currentStructure();
+        canvas.setTool(CanvasPanel.Tool.ROTATE);
+        Point start = canvas.residueScreenPoint(7);
+        Point far = canvas.residueScreenPoint(60);
+        assertNotNull(start);
+        assertNotNull(far);
+        shiftDrag(start, far);
+        assertNotEquals(1.0, s.layoutModel().junctionScale(1), "Shift-drag inside the central loop changes its ring size");
+        assertTrue(s.canUndoLayout());
+        assertFalse(s.canUndoTheme(), "ring resizing belongs to layout history");
+        app.undoLayout();
+        assertEquals(1.0, s.layoutModel().junctionScale(1), 1e-9, "one gesture is one undo step");
+        assertFalse(s.canUndoLayout());
     }
 
     @Test

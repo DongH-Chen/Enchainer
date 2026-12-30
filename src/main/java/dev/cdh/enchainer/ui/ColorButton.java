@@ -4,26 +4,13 @@ import com.formdev.flatlaf.FlatClientProperties;
 import dev.cdh.enchainer.model.Theme;
 import dev.cdh.enchainer.model.ThemeFactory;
 
-import javax.swing.BorderFactory;
-import javax.swing.Icon;
-import javax.swing.JButton;
-import javax.swing.JColorChooser;
-import javax.swing.JPopupMenu;
-import javax.swing.SwingConstants;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
+import module java.desktop;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
+
+import static dev.cdh.enchainer.ui.I18n.tr;
 
 /** A compact colour swatch button with a preset palette popup and custom chooser. */
 public final class ColorButton extends JButton {
@@ -41,7 +28,7 @@ public final class ColorButton extends JButton {
         putClientProperty(FlatClientProperties.STYLE,
                 "arc: 11; borderWidth: 1; borderColor: #D8E0EA; background: #FFFFFF; foreground: #334155; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; margin: 4,8,4,8;");
         setColorValue(initial == null ? Color.WHITE : initial);
-        addActionListener(e -> showPalette());
+        addActionListener(_ -> showPalette());
     }
 
     public void setOnColorChosen(Consumer<Color> listener) {
@@ -56,7 +43,8 @@ public final class ColorButton extends JButton {
         this.value = color == null ? Color.WHITE : color;
         setIcon(new SwatchIcon(this.value));
         setText(hex(this.value));
-        setToolTipText("Choose a colour (current " + hex(this.value) + ")");
+        setToolTipText(tr("Choose a colour (current " + hex(this.value) + ")",
+                "选择颜色（当前 " + hex(this.value) + "）"));
     }
 
     private void choose(Color chosen) {
@@ -69,6 +57,7 @@ public final class ColorButton extends JButton {
         JPopupMenu popup = new JPopupMenu();
         popup.setBorder(BorderFactory.createLineBorder(Ui.BORDER_STRONG, 1, true));
         popup.setBackground(Ui.SURFACE);
+        popup.setFont(Ui.font(12, java.awt.Font.PLAIN));
         javax.swing.JPanel content = new javax.swing.JPanel(new java.awt.BorderLayout(0, 8));
         content.setBackground(Ui.SURFACE);
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -87,16 +76,16 @@ public final class ColorButton extends JButton {
             swatch.setPreferredSize(new Dimension(20, 20));
             swatch.setToolTipText(hex(c));
             swatch.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            swatch.addActionListener(e -> {
+            swatch.addActionListener(_ -> {
                 popup.setVisible(false);
                 choose(c);
             });
             grid.add(swatch);
         }
         content.add(grid, java.awt.BorderLayout.CENTER);
-        JButton custom = Ui.secondaryButton("Custom colour…", null, e -> {
+        JButton custom = Ui.secondaryButton(tr("Custom colour…", "自定义颜色…"), null, _ -> {
             popup.setVisible(false);
-            Color chosen = JColorChooser.showDialog(this, "Choose colour", value);
+            Color chosen = JColorChooser.showDialog(this, tr("Choose colour", "选择颜色"), value);
             choose(chosen);
         });
         custom.setFont(Ui.font(11, java.awt.Font.BOLD));

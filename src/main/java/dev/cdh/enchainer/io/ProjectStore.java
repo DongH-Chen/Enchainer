@@ -84,6 +84,7 @@ public final class ProjectStore {
         Map<String, Object> layout = new LinkedHashMap<>();
         layout.put("helixAngles", toAngleMap(s.layoutModel().helixAngles()));
         layout.put("junctionAngles", toAngleMap(s.layoutModel().junctionAngles()));
+        layout.put("junctionScales", toAngleMap(s.layoutModel().junctionScales()));
         m.put("layout", layout);
         return m;
     }
@@ -150,6 +151,7 @@ public final class ProjectStore {
                     Map<String, Object> lm = Json.object(lo);
                     readAngles(lm.get("helixAngles"), model, true);
                     readAngles(lm.get("junctionAngles"), model, false);
+                    readScales(lm.get("junctionScales"), model);
                     s.setLayoutModel(model);
                 }
                 collection.add(s);
@@ -195,7 +197,6 @@ public final class ProjectStore {
         return p;
     }
 
-    @SuppressWarnings("unchecked")
     private static void readAngles(Object value, LayoutModel model, boolean helix) {
         if (!(value instanceof Map<?, ?>)) return;
         for (Map.Entry<String, Object> e : Json.object(value).entrySet()) {
@@ -204,6 +205,19 @@ public final class ProjectStore {
                 if (!(e.getValue() instanceof Number n)) continue;
                 if (helix) model.setHelixAngle(id, n.doubleValue());
                 else model.setJunctionAngle(id, n.doubleValue());
+            } catch (NumberFormatException ignored) {
+                // Ignore malformed optional adjustment entries.
+            }
+        }
+    }
+
+    private static void readScales(Object value, LayoutModel model) {
+        if (!(value instanceof Map<?, ?>)) return;
+        for (Map.Entry<String, Object> e : Json.object(value).entrySet()) {
+            try {
+                int id = Integer.parseInt(e.getKey());
+                if (!(e.getValue() instanceof Number n)) continue;
+                model.setJunctionScale(id, n.doubleValue());
             } catch (NumberFormatException ignored) {
                 // Ignore malformed optional adjustment entries.
             }

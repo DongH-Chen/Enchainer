@@ -1,17 +1,10 @@
 package dev.cdh.enchainer.render;
 
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.Shape;
-import java.awt.font.FontRenderContext;
-import java.awt.font.GlyphVector;
-import java.awt.geom.Arc2D;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
+import module java.desktop;
 
-/** VectorSink backed by Java2D. Coordinates are consumed in the caller's transform. */
+/**
+ * VectorSink backed by Java2D. Coordinates are consumed in the caller's transform.
+ */
 public final class GraphicsSink implements VectorSink {
     private final Graphics2D g;
 
@@ -50,8 +43,12 @@ public final class GraphicsSink implements VectorSink {
     public void arc(double cx, double cy, double radius, double startRad, double sweepRad, Color color, double width) {
         g.setColor(color);
         g.setStroke(stroke(width, null));
+        // Layout angles grow clockwise on screen (y points down), while Arc2D
+        // measures angles counter-clockwise with y pointing up. Negating the
+        // start angle keeps every backbone arc on the same side of the loop
+        // as the residues that were placed with cos/sin in layout space.
         g.draw(new Arc2D.Double(cx - radius, cy - radius, radius * 2, radius * 2,
-                Math.toDegrees(startRad), -Math.toDegrees(sweepRad), Arc2D.OPEN));
+                -Math.toDegrees(startRad), -Math.toDegrees(sweepRad), Arc2D.OPEN));
     }
 
     @Override
@@ -74,10 +71,12 @@ public final class GraphicsSink implements VectorSink {
         if (text == null || text.isEmpty()) return;
         Font font = new Font(Font.SANS_SERIF, bold ? Font.BOLD : Font.PLAIN, 12).deriveFont((float) fontSize);
         g.setFont(font);
+        FontRenderContext frc = g.getFontRenderContext();
+        double width = font.getStringBounds(text, frc).getWidth();
+        double left = x - width / 2.0;
         if (halo != null && haloWidth > 0) {
-            FontRenderContext frc = g.getFontRenderContext();
             GlyphVector gv = font.createGlyphVector(frc, text);
-            Shape shape = gv.getOutline((float) x, (float) baselineY);
+            Shape shape = gv.getOutline((float) left, (float) baselineY);
             g.setColor(halo);
             g.setStroke(stroke(haloWidth * 2.0, null));
             g.draw(shape);
@@ -85,7 +84,7 @@ public final class GraphicsSink implements VectorSink {
             g.fill(shape);
         } else {
             g.setColor(color);
-            g.drawString(text, (float) x, (float) baselineY);
+            g.drawString(text, (float) left, (float) baselineY);
         }
     }
 }

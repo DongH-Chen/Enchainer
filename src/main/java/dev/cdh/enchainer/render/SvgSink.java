@@ -3,6 +3,9 @@ package dev.cdh.enchainer.render;
 import java.awt.Color;
 import java.util.Locale;
 
+import static java.lang.Math.*;
+import static java.lang.Math.cos;
+
 /** VectorSink that writes compact SVG elements. */
 public final class SvgSink implements VectorSink {
     private final StringBuilder body = new StringBuilder(4096);
@@ -23,7 +26,7 @@ public final class SvgSink implements VectorSink {
     }
 
     public static String num(double v) {
-        if (Math.abs(v) < 0.0005) return "0";
+        if (abs(v) < 0.0005) return "0";
         String s = String.format(Locale.ROOT, "%.2f", v);
         if (s.indexOf('.') >= 0) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
         return s;
@@ -79,18 +82,18 @@ public final class SvgSink implements VectorSink {
             startRad += sweepRad;
             sweepRad = -sweepRad;
         }
-        if (sweepRad >= Math.PI * 2 - 1e-5) {
+        if (sweepRad >= PI * 2 - 1e-5) {
             // SVG cannot express a full circle with a single arc; approximate by two half arcs.
-            double mid = startRad + Math.PI;
-            arc(cx, cy, radius, startRad, Math.PI, color, width);
-            arc(cx, cy, radius, mid, Math.PI, color, width);
+            double mid = startRad + PI;
+            arc(cx, cy, radius, startRad, PI, color, width);
+            arc(cx, cy, radius, mid, PI, color, width);
             return;
         }
-        double sx = cx + radius * Math.cos(startRad);
-        double sy = cy + radius * Math.sin(startRad);
-        double ex = cx + radius * Math.cos(startRad + sweepRad);
-        double ey = cy + radius * Math.sin(startRad + sweepRad);
-        int large = sweepRad > Math.PI ? 1 : 0;
+        double sx = cx + radius * cos(startRad);
+        double sy = cy + radius * sin(startRad);
+        double ex = cx + radius * cos(startRad + sweepRad);
+        double ey = cy + radius * sin(startRad + sweepRad);
+        int large = sweepRad > PI ? 1 : 0;
         body.append("<path d=\"M ").append(X(sx)).append(' ').append(Y(sy))
                 .append(" A ").append(num(radius)).append(' ').append(num(radius))
                 .append(" 0 ").append(large).append(" 1 ").append(X(ex)).append(' ').append(Y(ey))

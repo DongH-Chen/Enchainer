@@ -71,7 +71,7 @@ public final class Icons {
                     g2.fill(new Ellipse2D.Double(16.2, 11.2, 3.6, 3.6));
                     g2.fill(new Ellipse2D.Double(26.2, 9.2, 3.6, 3.6));
                     g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-                    g2.drawString("R", 12.5f, 29.8f);
+                    g2.drawString("E", 12.5f, 29.8f);
                 } finally {
                     g2.dispose();
                 }

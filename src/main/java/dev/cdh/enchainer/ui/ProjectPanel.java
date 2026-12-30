@@ -4,39 +4,17 @@ import com.formdev.flatlaf.FlatClientProperties;
 import dev.cdh.enchainer.model.Project;
 import dev.cdh.enchainer.model.RnaStructure;
 import dev.cdh.enchainer.model.StructureCollection;
+import module java.desktop;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.Icon;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.JTree;
-import javax.swing.ToolTipManager;
-import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeCellRenderer;
-import javax.swing.tree.DefaultTreeModel;
-import javax.swing.tree.TreePath;
-import javax.swing.tree.TreeSelectionModel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Locale;
 
-/** Project explorer: project, collections and structures with search and context actions. */
+import static dev.cdh.enchainer.ui.I18n.tr;
+
+/**
+ * Project explorer: project, collections and structures with search and context actions.
+ */
 public final class ProjectPanel extends JPanel {
     private final EnchainerApp app;
     private final JLabel projectName = Ui.label("", 17, Font.BOLD, Ui.TEXT);
@@ -45,6 +23,7 @@ public final class ProjectPanel extends JPanel {
     private final DefaultTreeModel model = new DefaultTreeModel(rootNode);
     private final JTree tree = new JTree(model);
     private final JLabel countLabel = Ui.label("", 11, Font.PLAIN, Ui.MUTED);
+    private final JScrollPane treeScroll;
     private boolean rebuilding;
     private Object selectedObject;
 
@@ -62,7 +41,7 @@ public final class ProjectPanel extends JPanel {
         JPanel titleBlock = new JPanel();
         titleBlock.setOpaque(false);
         titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
-        titleBlock.add(Ui.sectionLabel("Project"));
+        titleBlock.add(Ui.sectionLabel(tr("Project", "项目")));
         projectName.setAlignmentX(LEFT_ALIGNMENT);
         titleBlock.add(projectName);
         header.add(titleBlock);
@@ -71,12 +50,12 @@ public final class ProjectPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         actions.setOpaque(false);
         actions.setAlignmentX(LEFT_ALIGNMENT);
-        JButton newStructure = Ui.softButton("New structure", Icons.of("plus", 14, Ui.ACCENT), e -> app.actionNewStructure());
+        JButton newStructure = Ui.softButton(tr("New structure", "新建结构"), Icons.of("plus", 14, Ui.ACCENT), _ -> app.actionNewStructure());
         newStructure.setMargin(new java.awt.Insets(5, 9, 5, 9));
-        newStructure.setToolTipText("Create an RNA 2D from sequence and bracket notation");
-        JButton newCollection = Ui.iconButton("plus", "New collection", e -> app.actionNewCollection());
-        JButton importFiles = Ui.iconButton("import", "Import structure files", e -> app.actionImportFiles());
-        JButton importFolder = Ui.iconButton("folder", "Import a folder as collections", e -> app.actionImportFolder());
+        newStructure.setToolTipText(tr("Create an RNA 2D from sequence and bracket notation", "从序列和点括号创建 RNA 二级结构"));
+        JButton newCollection = Ui.iconButton("plus", tr("New collection", "新建集合"), _ -> app.actionNewCollection());
+        JButton importFiles = Ui.iconButton("import", tr("Import structure files", "导入结构文件"), _ -> app.actionImportFiles());
+        JButton importFolder = Ui.iconButton("folder", tr("Import a folder as collections", "按文件夹导入为集合"), _ -> app.actionImportFolder());
         actions.add(newStructure);
         actions.add(newCollection);
         actions.add(importFiles);
@@ -88,10 +67,10 @@ public final class ProjectPanel extends JPanel {
         searchWrap.setOpaque(false);
         searchWrap.setAlignmentX(LEFT_ALIGNMENT);
         searchField.setFont(Ui.font(12, Font.PLAIN));
-        searchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Search name or sequence");
+        searchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, tr("Search name or sequence", "搜索名称或序列"));
         searchField.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON, Icons.of("search", 14, Ui.FAINT));
         searchField.putClientProperty(FlatClientProperties.STYLE, "arc: 12; margin: 5,8,5,8;");
-        searchField.setToolTipText("Filter the project tree by structure name or sequence");
+        searchField.setToolTipText(tr("Filter the project tree by structure name or sequence", "按结构名称或序列筛选项目树"));
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -123,7 +102,7 @@ public final class ProjectPanel extends JPanel {
         tree.setOpaque(false);
         ToolTipManager.sharedInstance().registerComponent(tree);
         tree.setToolTipText("");
-        tree.addTreeSelectionListener(e -> {
+        tree.addTreeSelectionListener(_ -> {
             if (rebuilding) return;
             TreePath path = tree.getSelectionPath();
             if (path == null) {
@@ -151,13 +130,13 @@ public final class ProjectPanel extends JPanel {
         Ui.RoundedPanel treeCard = new Ui.RoundedPanel(Ui.SURFACE, Ui.BORDER, 14);
         treeCard.setLayout(new BorderLayout());
         treeCard.setBorder(new EmptyBorder(4, 4, 4, 4));
-        JScrollPane scroll = new JScrollPane(tree);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
-        treeCard.add(scroll, BorderLayout.CENTER);
+        treeScroll = new JScrollPane(tree);
+        treeScroll.setBorder(BorderFactory.createEmptyBorder());
+        treeScroll.setOpaque(false);
+        treeScroll.getViewport().setOpaque(false);
+        treeScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        treeScroll.getVerticalScrollBar().setUnitIncrement(18);
+        treeCard.add(treeScroll, BorderLayout.CENTER);
         add(treeCard, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout());
@@ -180,9 +159,7 @@ public final class ProjectPanel extends JPanel {
             boolean collectionNameMatch = !query.isEmpty() && collection.name().toLowerCase(Locale.ROOT).contains(query);
             DefaultMutableTreeNode collectionNode = new DefaultMutableTreeNode(collection);
             for (RnaStructure structure : collection.structures()) {
-                boolean match = query.isEmpty() || collectionNameMatch
-                        || structure.name().toLowerCase(Locale.ROOT).contains(query)
-                        || structure.sequence().toLowerCase(Locale.ROOT).contains(query);
+                boolean match = query.isEmpty() || collectionNameMatch || structure.name().toLowerCase(Locale.ROOT).contains(query) || structure.sequence().toLowerCase(Locale.ROOT).contains(query);
                 if (match) {
                     collectionNode.add(new DefaultMutableTreeNode(structure));
                     matches++;
@@ -198,13 +175,15 @@ public final class ProjectPanel extends JPanel {
         if (current != null) selectStructure(current);
         else tree.clearSelection();
         if (query.isEmpty()) {
-            countLabel.setText(project.collections().size() + " collections  ·  " + project.structureCount() + " structures");
+            countLabel.setText(I18n.isChinese() ? project.collections().size() + " 个集合  ·  " + project.structureCount() + " 个结构" : project.collections().size() + " collections  ·  " + project.structureCount() + " structures");
         } else {
-            countLabel.setText(matches + (matches == 1 ? " match" : " matches") + " for “" + searchField.getText().trim() + "”");
+            countLabel.setText(I18n.isChinese() ? "匹配 " + matches + " 项： “" + searchField.getText().trim() + "”" : matches + (matches == 1 ? " match" : " matches") + " for “" + searchField.getText().trim() + "”");
         }
     }
 
-    /** Selects a structure if it is currently visible in the (possibly filtered) tree. */
+    /**
+     * Selects a structure if it is currently visible in the (possibly filtered) tree.
+     */
     public void selectStructure(RnaStructure structure) {
         TreePath path = pathTo(structure);
         if (path == null) return;
@@ -212,6 +191,12 @@ public final class ProjectPanel extends JPanel {
         rebuilding = true;
         tree.setSelectionPath(path);
         tree.scrollPathToVisible(path);
+        if (treeScroll != null) {
+            // Keep the left edge (root icon and project name) visible even when
+            // a long localized name makes the row slightly wider than the viewport.
+            Point viewPosition = treeScroll.getViewport().getViewPosition();
+            treeScroll.getViewport().setViewPosition(new Point(0, viewPosition.y));
+        }
         rebuilding = old;
         selectedObject = structure;
     }
@@ -248,34 +233,35 @@ public final class ProjectPanel extends JPanel {
         Object value = node.getUserObject();
         JPopupMenu menu = new JPopupMenu();
         if (value instanceof RnaStructure) {
-            addItem(menu, "Open", app::actionOpenSelected);
-            addItem(menu, "Rename…", app::actionRenameSelection);
-            addItem(menu, "Duplicate", app::actionDuplicateSelection);
-            addItem(menu, "Export SVG…", app::actionExportSvg);
-            addItem(menu, "Export Enchainer script…", app::actionExportScript);
+            addItem(menu, tr("Open", "打开"), app::actionOpenSelected);
+            addItem(menu, tr("Rename…", "重命名…"), app::actionRenameSelection);
+            addItem(menu, tr("Duplicate", "创建副本"), app::actionDuplicateSelection);
+            addItem(menu, tr("Export SVG…", "导出 SVG…"), app::actionExportSvg);
+            addItem(menu, tr("Export Enchainer script…", "导出 Enchainer 脚本…"), app::actionExportScript);
             menu.addSeparator();
-            addItem(menu, "Delete structure", app::actionDeleteSelection);
+            addItem(menu, tr("Delete structure", "删除结构"), app::actionDeleteSelection);
         } else if (value instanceof StructureCollection) {
-            addItem(menu, "New structure…", app::actionNewStructure);
-            addItem(menu, "Import files…", app::actionImportFiles);
-            addItem(menu, "Import folder…", app::actionImportFolder);
-            addItem(menu, "Rename collection…", app::actionRenameSelection);
+            addItem(menu, tr("New structure…", "新建结构…"), app::actionNewStructure);
+            addItem(menu, tr("Import files…", "导入文件…"), app::actionImportFiles);
+            addItem(menu, tr("Import folder…", "导入文件夹…"), app::actionImportFolder);
+            addItem(menu, tr("Rename collection…", "重命名集合…"), app::actionRenameSelection);
             menu.addSeparator();
-            addItem(menu, "Delete collection", app::actionDeleteSelection);
+            addItem(menu, tr("Delete collection", "删除集合"), app::actionDeleteSelection);
         } else {
-            addItem(menu, "New structure…", app::actionNewStructure);
-            addItem(menu, "New collection…", app::actionNewCollection);
-            addItem(menu, "Import files…", app::actionImportFiles);
-            addItem(menu, "Import folder…", app::actionImportFolder);
+            addItem(menu, tr("New structure…", "新建结构…"), app::actionNewStructure);
+            addItem(menu, tr("New collection…", "新建集合…"), app::actionNewCollection);
+            addItem(menu, tr("Import files…", "导入文件…"), app::actionImportFiles);
+            addItem(menu, tr("Import folder…", "导入文件夹…"), app::actionImportFolder);
             menu.addSeparator();
-            addItem(menu, "Rename project…", app::actionRenameSelection);
+            addItem(menu, tr("Rename project…", "重命名项目…"), app::actionRenameSelection);
         }
         menu.show(tree, e.getX(), e.getY());
     }
 
     private void addItem(JPopupMenu menu, String text, Runnable action) {
         JMenuItem item = new JMenuItem(text);
-        item.addActionListener(e -> action.run());
+        item.setFont(Ui.font(12, Font.PLAIN));
+        item.addActionListener(_ -> action.run());
         menu.add(item);
     }
 
@@ -283,7 +269,6 @@ public final class ProjectPanel extends JPanel {
         private final Icon projectIcon = Icons.logo(21);
         private final Icon collectionIcon = Icons.of("folder", 17, Ui.ACCENT);
         private final Icon structureIcon = Icons.of("rna", 16, new Color(0x0F766E));
-        private final Color muted = Ui.MUTED;
 
         ProjectTreeRenderer() {
             setLeafIcon(null);
@@ -293,8 +278,7 @@ public final class ProjectPanel extends JPanel {
         }
 
         @Override
-        public Component getTreeCellRendererComponent(JTree tree, Object value, boolean selected, boolean expanded,
-                                                      boolean leaf, int row, boolean hasFocus) {
+        public Component getTreeCellRendererComponent(JTree tree, Object value, boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus) {
             JLabel label = (JLabel) super.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
             label.setBorder(new EmptyBorder(0, 4, 0, 4));
             label.setIconTextGap(8);
@@ -309,13 +293,12 @@ public final class ProjectPanel extends JPanel {
                 setIcon(collectionIcon);
                 setFont(Ui.font(13, Font.PLAIN));
                 setText("<html>" + Ui.html(collection.name()) + " <font color='#94A3B8'>· " + collection.structures().size() + "</font></html>");
-                setToolTipText(collection.name() + " — " + collection.structures().size() + " structures");
+                setToolTipText(I18n.isChinese() ? collection.name() + " — " + collection.structures().size() + " 个结构" : collection.name() + " — " + collection.structures().size() + " structures");
             } else if (user instanceof RnaStructure structure) {
                 setIcon(structureIcon);
                 setFont(Ui.font(12, Font.PLAIN));
                 setText(structure.name());
-                setToolTipText("<html><b>" + Ui.html(structure.name()) + "</b><br>" + structure.length() + " nt · "
-                        + structure.index().allPairs().size() + " bp · " + structure.sourceFormat() + "</html>");
+                setToolTipText("<html><b>" + Ui.html(structure.name()) + "</b><br>" + structure.length() + " nt · " + structure.index().allPairs().size() + " bp · " + structure.sourceFormat() + "</html>");
             }
             return label;
         }

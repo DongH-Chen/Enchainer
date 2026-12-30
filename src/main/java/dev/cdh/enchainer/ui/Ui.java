@@ -3,26 +3,15 @@ package dev.cdh.enchainer.ui;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.themes.FlatMacLightLaf;
 
-import javax.swing.BorderFactory;
-import javax.swing.Icon;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.UIManager;
-import javax.swing.border.EmptyBorder;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
-import java.awt.RenderingHints;
-import java.awt.event.ActionListener;
-import java.awt.geom.RoundRectangle2D;
+import module java.desktop;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
+import java.util.Properties;
 import java.util.Set;
 
 /** Shared look-and-feel constants and small Swing factories. */
@@ -49,6 +38,7 @@ public final class Ui {
 
     private static final String FONT_FAMILY = chooseFont();
     private static final String MONO_FAMILY = chooseMono();
+    private static final String UI_DEFAULTS_RESOURCE = "/ui-defaults.properties";
 
     private Ui() {
     }
@@ -56,7 +46,12 @@ public final class Ui {
     private static String chooseFont() {
         Set<String> available = new HashSet<>(Arrays.asList(
                 GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-        for (String f : new String[]{"Segoe UI", "Microsoft YaHei UI", "Helvetica Neue", "Dialog"}) {
+        // Prefer families that contain both Latin and CJK glyphs so Chinese
+        // file names, popup items and translated labels never render as tofu.
+        for (String f : new String[]{
+                "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
+                "PingFang SC", "Hiragino Sans GB", "WenQuanYi Micro Hei",
+                "Segoe UI", "Helvetica Neue", "Dialog"}) {
             if (available.contains(f)) return f;
         }
         return Font.SANS_SERIF;
@@ -77,50 +72,68 @@ public final class Ui {
 
     public static void setupLookAndFeel() {
         FlatMacLightLaf.setup();
-        UIManager.put("defaultFont", new Font(FONT_FAMILY, Font.PLAIN, 13));
-        UIManager.put("Panel.background", BG);
-        UIManager.put("Tree.background", SURFACE);
-        UIManager.put("Tree.rowHeight", 30);
-        UIManager.put("Tree.leftChildIndent", 12);
-        UIManager.put("Tree.rightChildIndent", 10);
-        UIManager.put("Tree.selectionBackground", new Color(0xDDF3EF));
-        UIManager.put("Tree.selectionForeground", TEXT);
-        UIManager.put("Tree.selectionInactiveBackground", new Color(0xE8F4F2));
-        UIManager.put("Tree.selectionInactiveForeground", TEXT);
-        UIManager.put("Tree.selectionBorderColor", new Color(0xA7DDD5));
-        UIManager.put("Tree.paintLines", false);
-        UIManager.put("Tree.showsRootHandles", true);
-        UIManager.put("TabbedPane.tabHeight", 38);
-        UIManager.put("TabbedPane.underlineColor", ACCENT);
-        UIManager.put("TabbedPane.selectedBackground", SURFACE);
-        UIManager.put("TabbedPane.hoverColor", ACCENT_SOFT);
-        UIManager.put("TabbedPane.showTabSeparators", true);
-        UIManager.put("TabbedPane.tabSeparatorsFullHeight", true);
-        UIManager.put("TabbedPane.focusColor", ACCENT_SOFT);
-        UIManager.put("TabbedPane.background", new Color(0xF8FAFC));
-        UIManager.put("Component.focusWidth", 1);
-        UIManager.put("Component.innerFocusWidth", 1);
-        UIManager.put("Component.focusColor", new Color(0x5EBCAE));
-        UIManager.put("Component.arc", 12);
-        UIManager.put("Button.arc", 12);
-        UIManager.put("TextComponent.arc", 10);
-        UIManager.put("CheckBox.arc", 6);
-        UIManager.put("ScrollBar.showButtons", false);
-        UIManager.put("ScrollBar.width", 12);
-        UIManager.put("ScrollBar.thumbArc", 999);
-        UIManager.put("ScrollBar.trackArc", 999);
-        UIManager.put("ScrollPane.smoothScrolling", true);
-        UIManager.put("SplitPaneDivider.style", "plain");
-        UIManager.put("SplitPaneDivider.gripColor", BORDER_STRONG);
-        UIManager.put("ToolTip.background", TEXT);
-        UIManager.put("ToolTip.foreground", Color.WHITE);
-        UIManager.put("TextField.placeholderForeground", FAINT);
-        UIManager.put("List.selectionBackground", new Color(0xDDF3EF));
-        UIManager.put("List.selectionForeground", TEXT);
-        UIManager.put("List.selectionInactiveBackground", new Color(0xE8F4F2));
-        UIManager.put("List.selectionInactiveForeground", TEXT);
-        UIManager.put("OptionPane.messageForeground", TEXT);
-        UIManager.put("Label.foreground", TEXT);
+        applyLanguageDefaults();
+    }
+
+    /** Makes JDK/Swing stock dialogs follow the language chosen in the menu bar. */
+    public static void applyLanguageDefaults() {
+        Locale.setDefault(I18n.language().locale());
+        injectUiDefaults();
+    }
+
+    /**
+     * Reads {@code /ui-defaults.properties} and injects every entry into
+     * {@link UIManager}. Values are converted from their textual form so the
+     * look and feel can be adjusted without recompiling the application.
+     */
+    private static void injectUiDefaults() {
+        Properties properties = new Properties();
+        try (InputStream in = Ui.class.getResourceAsStream(UI_DEFAULTS_RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing UI defaults resource: " + UI_DEFAULTS_RESOURCE);
+            }
+            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not read UI defaults resource: " + UI_DEFAULTS_RESOURCE, ex);
+        }
+        boolean chinese = I18n.isChinese();
+        for (String key : properties.stringPropertyNames()) {
+            if (key.endsWith(".zh")) continue;
+            String raw = chinese ? properties.getProperty(key + ".zh", properties.getProperty(key)) : properties.getProperty(key);
+            if (raw == null) continue;
+            UIManager.put(key, parseUiValue(raw.trim()));
+        }
+    }
+
+    /** Converts a properties value into the object type expected by UIManager. */
+    private static Object parseUiValue(String raw) {
+        if ("@defaultFont".equals(raw) || "@font".equals(raw)) {
+            return new Font(FONT_FAMILY, Font.PLAIN, 13);
+        }
+        if (raw.startsWith("@font:")) {
+            return new Font(FONT_FAMILY, Font.PLAIN, Integer.parseInt(raw.substring("@font:".length()).trim()));
+        }
+        if (raw.startsWith("font:")) {
+            String[] parts = raw.substring("font:".length()).split(",");
+            if (parts.length == 3) {
+                return new Font(parts[0].trim(), Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim()));
+            }
+        }
+        if (raw.length() == 7 && raw.charAt(0) == '#') {
+            try {
+                return Color.decode(raw);
+            } catch (NumberFormatException ignored) {
+                // Fall through and keep the literal text.
+            }
+        }
+        if ("true".equalsIgnoreCase(raw) || "false".equalsIgnoreCase(raw)) {
+            return Boolean.parseBoolean(raw);
+        }
+        try {
+            return Integer.valueOf(raw);
+        } catch (NumberFormatException ignored) {
+            return raw;
+        }
     }
 
     public static Font font(int size, int style) {

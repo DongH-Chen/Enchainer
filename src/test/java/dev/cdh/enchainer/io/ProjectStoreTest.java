@@ -57,6 +57,7 @@ class ProjectStoreTest {
         LayoutModel model = trna.layoutModel().copy();
         model.setHelixAngle(1, 37.5);
         model.setJunctionAngle(1, -12.25);
+        model.setJunctionScale(2, 1.375);
         trna.setLayoutModel(model);
 
         StructureCollection extra = project.addCollection("Extra \"quoted\" collection");
@@ -93,6 +94,7 @@ class ProjectStoreTest {
         assertEquals("Enchainer", loadedTrna.theme().presetName());
         assertEquals(37.5, loadedTrna.layoutModel().helixAngle(1), 1e-9);
         assertEquals(-12.25, loadedTrna.layoutModel().junctionAngle(1), 1e-9);
+        assertEquals(1.375, loadedTrna.layoutModel().junctionScale(2), 1e-9);
         assertEquals(0, loadedTrna.layoutModel().helixAngle(0), 1e-9);
 
         StructureCollection loadedExtra = loaded.collections().get(2);

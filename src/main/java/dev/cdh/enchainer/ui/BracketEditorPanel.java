@@ -3,21 +3,9 @@ package dev.cdh.enchainer.ui;
 import dev.cdh.enchainer.model.RnaStructure;
 import dev.cdh.enchainer.model.StructureStats;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.border.EmptyBorder;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.Toolkit;
-import java.awt.datatransfer.StringSelection;
+import module java.desktop;
+
+import static dev.cdh.enchainer.ui.I18n.tr;
 
 /**
  * Bottom editor for the sequence and its extended dot-bracket notation, the
@@ -44,19 +32,19 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
         JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         titleRow.setOpaque(false);
-        titleRow.add(Ui.label("BRACKET NOTATION", 10, Font.BOLD, Ui.ACCENT));
+        titleRow.add(Ui.label(tr("BRACKET NOTATION", "括号标记"), 10, Font.BOLD, Ui.ACCENT));
         titleRow.add(statsLabel);
-        JLabel heading = Ui.label("Sequence & pairing", 15, Font.BOLD, Ui.TEXT);
+        JLabel heading = Ui.label(tr("Sequence & pairing", "序列与配对"), 15, Font.BOLD, Ui.TEXT);
         titles.add(titleRow);
         titles.add(heading);
         header.add(titles, BorderLayout.WEST);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         buttons.setOpaque(false);
-        JButton copy = Ui.secondaryButton("Copy", Icons.of("copy", 14, Ui.TEXT_SOFT), e -> copyBracket());
-        JButton revert = Ui.secondaryButton("Revert", null, e -> reload(true));
-        JButton apply = Ui.primaryButton("Apply pairing", Icons.of("check", 14, java.awt.Color.WHITE), e -> apply());
-        JButton hide = Ui.secondaryButton("Hide", null, e -> app.setBracketPanelVisible(false));
+        JButton copy = Ui.secondaryButton(tr("Copy", "复制"), Icons.of("copy", 14, Ui.TEXT_SOFT), _ -> copyBracket());
+        JButton revert = Ui.secondaryButton(tr("Revert", "还原"), null, e -> reload(true));
+        JButton apply = Ui.primaryButton(tr("Apply pairing", "应用配对"), Icons.of("check", 14, java.awt.Color.WHITE), _ -> apply());
+        JButton hide = Ui.secondaryButton(tr("Hide", "隐藏"), null, e -> app.setBracketPanelVisible(false));
         buttons.add(copy);
         buttons.add(revert);
         buttons.add(apply);
@@ -67,11 +55,12 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
         JPanel fields = new JPanel();
         fields.setOpaque(false);
         fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
-        fields.add(fieldLabel("SEQUENCE"));
+        fields.add(fieldLabel(tr("SEQUENCE", "序列")));
         fields.add(Box.createVerticalStrut(3));
         fields.add(scroll(sequenceArea, 46));
         fields.add(Box.createVerticalStrut(4));
-        fields.add(fieldLabel("DOT-BRACKET  ·  use ( ) [ ] { } < > and A–Z/a–z for crossing pairs"));
+        fields.add(fieldLabel(tr("DOT-BRACKET  ·  use ( ) [ ] { } < > and A–Z/a–z for crossing pairs",
+                "点括号  ·  可用 ( ) [ ] { } < > 和 A–Z/a–z 表示交叉配对")));
         fields.add(Box.createVerticalStrut(3));
         fields.add(scroll(bracketArea, 62));
         add(fields, BorderLayout.CENTER);
@@ -124,8 +113,11 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
         sequenceArea.setCaretPosition(0);
         bracketArea.setCaretPosition(0);
         StructureStats stats = StructureStats.of(s);
-        statsLabel.setText("·  " + s.length() + " nt  ·  " + stats.pairCount + " bp  ·  " + stats.helixCount + " helices");
-        setMessage("Apply pairing rebuilds the 2D layout and keeps your theme and manual layout where possible.", false);
+        statsLabel.setText(I18n.isChinese()
+                ? "·  " + s.length() + " nt  ·  " + stats.pairCount + " bp  ·  " + stats.helixCount + " 个螺旋"
+                : "·  " + s.length() + " nt  ·  " + stats.pairCount + " bp  ·  " + stats.helixCount + " helices");
+        setMessage(tr("Apply pairing rebuilds the 2D layout and keeps your theme and manual layout where possible.",
+                "应用配对会重建二维布局，并尽可能保留你的主题和手动布局。"), false);
         setEnabledState(true);
     }
 
@@ -142,11 +134,12 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
             loaded = null;
             app.bracketEdited();
             reload(true);
-            setMessage("Pairing applied. The diagram has been rebuilt and fitted to the canvas.", false);
-            app.setStatus("Pairing updated: " + StructureStats.of(s).summary());
+            setMessage(tr("Pairing applied. The diagram has been rebuilt and fitted to the canvas.",
+                    "配对已应用。图形已重建并适配画布。"), false);
+            app.setStatus(tr("Pairing updated: ", "配对已更新：") + I18n.statsSummary(StructureStats.of(s)));
         } catch (IllegalArgumentException ex) {
             setMessage(ex.getMessage(), true);
-            app.setStatus("Bracket notation was not applied: " + ex.getMessage());
+            app.setStatus(tr("Bracket notation was not applied: ", "括号标记未应用：") + ex.getMessage());
         }
     }
 
@@ -155,8 +148,8 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
         if (s == null) return;
         StringSelection selection = new StringSelection(bracketArea.getText());
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
-        setMessage("Bracket notation copied to the clipboard.", false);
-        app.setStatus("Bracket notation copied to the clipboard.");
+        setMessage(tr("Bracket notation copied to the clipboard.", "括号标记已复制到剪贴板。"), false);
+        app.setStatus(tr("Bracket notation copied to the clipboard.", "括号标记已复制到剪贴板。"));
     }
 
     public void setMessage(String text, boolean error) {

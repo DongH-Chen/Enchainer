@@ -1,10 +1,6 @@
 package dev.cdh.enchainer.model;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Structural decomposition of an RNA 2D into helices and junctions. Only
@@ -94,7 +90,7 @@ public final class StructureIndex {
             int from = j.isExterior() ? 0 : j.closingLeft + 1;
             int to = j.isExterior() ? length - 1 : j.closingRight - 1;
             List<Helix> children = new ArrayList<>(j.childHelices);
-            children.sort((a, b) -> Integer.compare(a.outerLeft, b.outerLeft));
+            children.sort(Comparator.comparingInt(a -> a.outerLeft));
             int ci = 0;
             for (int pos = from; pos <= to; pos++) {
                 while (ci < children.size() && pos > children.get(ci).outerRight) ci++;
@@ -124,7 +120,7 @@ public final class StructureIndex {
         }
         // Defensive fallback: no residue should be unaccounted for.
         for (int r = 0; r < length; r++) {
-            if (helixOfResidue[r] < 0 && junctionOfResidue[r] < 0) junctions.get(0).residues.add(r);
+            if (helixOfResidue[r] < 0 && junctionOfResidue[r] < 0) junctions.getFirst().residues.add(r);
         }
         junctions.getFirst().residues.sort(Integer::compareTo);
 
