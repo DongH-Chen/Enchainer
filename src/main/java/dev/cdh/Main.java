@@ -8,11 +8,7 @@ import dev.cdh.enchainer.ui.EnchainerApp;
 import dev.cdh.enchainer.ui.I18n;
 import dev.cdh.enchainer.ui.Ui;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
+import module java.desktop;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
