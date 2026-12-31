@@ -42,9 +42,9 @@ public final class BracketEditorPanel extends Ui.RoundedPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         buttons.setOpaque(false);
         JButton copy = Ui.secondaryButton(tr("Copy", "复制"), Icons.of("copy", 14, Ui.TEXT_SOFT), _ -> copyBracket());
-        JButton revert = Ui.secondaryButton(tr("Revert", "还原"), null, e -> reload(true));
+        JButton revert = Ui.secondaryButton(tr("Revert", "还原"), null, _ -> reload(true));
         JButton apply = Ui.primaryButton(tr("Apply pairing", "应用配对"), Icons.of("check", 14, java.awt.Color.WHITE), _ -> apply());
-        JButton hide = Ui.secondaryButton(tr("Hide", "隐藏"), null, e -> app.setBracketPanelVisible(false));
+        JButton hide = Ui.secondaryButton(tr("Hide", "隐藏"), null, _ -> app.setBracketPanelVisible(false));
         buttons.add(copy);
         buttons.add(revert);
         buttons.add(apply);

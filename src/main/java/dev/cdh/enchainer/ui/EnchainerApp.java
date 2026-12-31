@@ -431,7 +431,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         JMenuItem item = new JMenuItem(text);
         item.setFont(Ui.font(12, Font.PLAIN));
         if (accelerator != null) item.setAccelerator(KeyStroke.getKeyStroke(accelerator));
-        item.addActionListener(e -> action.run());
+        item.addActionListener(_ -> action.run());
         menu.add(item);
         return item;
     }

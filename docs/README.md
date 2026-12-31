@@ -1,21 +1,23 @@
-# Enchainer 截图与文档资源
+# Enchainer screenshots and documentation
 
-本目录只包含 Enchainer 自己的界面截图。所有图片均由 `.\gradlew.bat snapshot` 离屏渲染后复制到这里，展示的是当前 Enchainer 版本（Java 25 / Swing / FlatLaf）。
+English | [简体中文](README.zh-CN.md)
 
-| 文件 | 内容 |
+This directory contains only Enchainer's own interface screenshots. All images are rendered off-screen by `.\gradlew.bat snapshot` and then copied here; they show the current Enchainer version (Java 25 / Swing / FlatLaf).
+
+| File | Contents |
 | --- | --- |
-| [screenshots/main.png](screenshots/main.png) | 主界面：项目树、tRNA-Phe 三叶草画布、Style 面板 |
-| [screenshots/bracket-editor.png](screenshots/bracket-editor.png) | 打开 Bracket editor 后的序列与点括号编辑界面 |
-| [screenshots/selection-style.png](screenshots/selection-style.png) | 选中螺旋 H0 后的局部样式编辑 |
-| [screenshots/layout.png](screenshots/layout.png) | Layout 标签页：手动旋转、圆环大小、重置与操作提示 |
-| [screenshots/analysis.png](screenshots/analysis.png) | Analysis 标签页：统计、组成、配对分类与连接区清单 |
-| [screenshots/midnight.png](screenshots/midnight.png) | Midnight 主题与分支选择高亮 |
+| [screenshots/main.png](screenshots/main.png) | Main window: project tree, tRNA-Phe cloverleaf canvas and Style panel |
+| [screenshots/bracket-editor.png](screenshots/bracket-editor.png) | Sequence and dot-bracket editing with the Bracket editor open |
+| [screenshots/selection-style.png](screenshots/selection-style.png) | Local style editing after selecting helix H0 |
+| [screenshots/layout.png](screenshots/layout.png) | Layout tab: manual rotation, ring size, reset controls and usage hints |
+| [screenshots/analysis.png](screenshots/analysis.png) | Analysis tab: statistics, composition, pair classification and junction list |
+| [screenshots/midnight.png](screenshots/midnight.png) | Midnight theme with branch-selection highlighting |
 
-重新生成：
+To regenerate them:
 
 ```powershell
 .\gradlew.bat snapshot
-# 然后将 build\snapshots 中的对应 PNG 覆盖到 docs\screenshots
+# Then copy the corresponding PNGs from build\snapshots to docs\screenshots.
 ```
 
-项目总览、快捷键、格式和算法说明见上级目录的 [README.md](../README.md)。
+For the project overview, keyboard shortcuts, file formats and algorithm notes, see [README.md](../README.md) in the repository root.

@@ -36,29 +36,27 @@ public final class SvgExporter {
         String rule = SvgSink.hex(Theme.mix(theme.background(), light ? java.awt.Color.BLACK : java.awt.Color.WHITE, 0.12));
         String font = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 
-        StringBuilder sb = new StringBuilder(sink.body().length() + 2048);
-        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"").append(SvgSink.num(width))
-                .append("\" height=\"").append(SvgSink.num(height))
-                .append("\" viewBox=\"0 0 ").append(SvgSink.num(width)).append(' ').append(SvgSink.num(height)).append("\">\n");
-        sb.append("  <title>").append(SvgSink.escape(structure.name())).append("</title>\n");
-        sb.append("  <desc>RNA secondary structure exported from Enchainer. ").append(SvgSink.escape(stats.summary())).append("</desc>\n");
-        sb.append("  <rect width=\"100%\" height=\"100%\" fill=\"").append(bg).append("\"/>\n");
-        sb.append("  <text x=\"").append(SvgSink.num(pad)).append("\" y=\"36\" font-family=\"").append(font)
-                .append("\" font-size=\"22\" font-weight=\"700\" fill=\"").append(ink).append("\">")
-                .append(SvgSink.escape(structure.name())).append("</text>\n");
-        sb.append("  <text x=\"").append(SvgSink.num(pad)).append("\" y=\"55\" font-family=\"").append(font)
-                .append("\" font-size=\"11.5\" fill=\"").append(muted).append("\">")
-                .append(SvgSink.escape(stats.summary())).append("</text>\n");
-        sb.append("  <line x1=\"").append(SvgSink.num(pad)).append("\" y1=\"").append(SvgSink.num(header - 10))
-                .append("\" x2=\"").append(SvgSink.num(width - pad)).append("\" y2=\"").append(SvgSink.num(header - 10))
-                .append("\" stroke=\"").append(rule).append("\" stroke-width=\"1\"/>\n");
-        sb.append("  <g id=\"rna-diagram\">\n").append(sink.body()).append("  </g>\n");
-        sb.append("  <text x=\"").append(SvgSink.num(width - pad)).append("\" y=\"").append(SvgSink.num(height - 15))
-                .append("\" text-anchor=\"end\" font-family=\"").append(font).append("\" font-size=\"10\" fill=\"")
-                .append(muted).append("\">Enchainer · vector export</text>\n");
-        sb.append("</svg>\n");
-        return sb.toString();
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + SvgSink.num(width) +
+                "\" height=\"" + SvgSink.num(height) +
+                "\" viewBox=\"0 0 " + SvgSink.num(width) + ' ' + SvgSink.num(height) + "\">\n" +
+                "  <title>" + SvgSink.escape(structure.name()) + "</title>\n" +
+                "  <desc>RNA secondary structure exported from Enchainer. " + SvgSink.escape(stats.summary()) + "</desc>\n" +
+                "  <rect width=\"100%\" height=\"100%\" fill=\"" + bg + "\"/>\n" +
+                "  <text x=\"" + SvgSink.num(pad) + "\" y=\"36\" font-family=\"" + font +
+                "\" font-size=\"22\" font-weight=\"700\" fill=\"" + ink + "\">" +
+                SvgSink.escape(structure.name()) + "</text>\n" +
+                "  <text x=\"" + SvgSink.num(pad) + "\" y=\"55\" font-family=\"" + font +
+                "\" font-size=\"11.5\" fill=\"" + muted + "\">" +
+                SvgSink.escape(stats.summary()) + "</text>\n" +
+                "  <line x1=\"" + SvgSink.num(pad) + "\" y1=\"" + SvgSink.num(header - 10) +
+                "\" x2=\"" + SvgSink.num(width - pad) + "\" y2=\"" + SvgSink.num(header - 10) +
+                "\" stroke=\"" + rule + "\" stroke-width=\"1\"/>\n" +
+                "  <g id=\"rna-diagram\">\n" + sink.body() + "  </g>\n" +
+                "  <text x=\"" + SvgSink.num(width - pad) + "\" y=\"" + SvgSink.num(height - 15) +
+                "\" text-anchor=\"end\" font-family=\"" + font + "\" font-size=\"10\" fill=\"" +
+                muted + "\">Enchainer · vector export</text>\n" +
+                "</svg>\n";
     }
 
     public static void write(Path file, RnaStructure structure, LayoutResult layout) throws IOException {

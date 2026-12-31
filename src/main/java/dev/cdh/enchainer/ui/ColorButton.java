@@ -98,36 +98,31 @@ public final class ColorButton extends JButton {
         return String.format(Locale.ROOT, "#%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
     }
 
-    private static final class SwatchIcon implements Icon {
-        private final Color color;
-
-        SwatchIcon(Color color) {
-            this.color = color;
-        }
+    private record SwatchIcon(Color color) implements Icon {
 
         @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(color);
-                g2.fill(new RoundRectangle2D.Double(x + 0.5, y + 0.5, 15, 15, 5, 5));
-                g2.setColor(Theme.mix(color, Color.BLACK, 0.22));
-                g2.setStroke(new BasicStroke(1f));
-                g2.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, 15, 15, 5, 5));
-            } finally {
-                g2.dispose();
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                try {
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(color);
+                    g2.fill(new RoundRectangle2D.Double(x + 0.5, y + 0.5, 15, 15, 5, 5));
+                    g2.setColor(Theme.mix(color, Color.BLACK, 0.22));
+                    g2.setStroke(new BasicStroke(1f));
+                    g2.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, 15, 15, 5, 5));
+                } finally {
+                    g2.dispose();
+                }
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 16;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 16;
             }
         }
-
-        @Override
-        public int getIconWidth() {
-            return 16;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return 16;
-        }
-    }
 }

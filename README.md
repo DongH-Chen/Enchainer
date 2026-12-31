@@ -1,113 +1,115 @@
 # Enchainer
 
-Enchainer 是一个面向 RNA 二级结构（RNA 2D）的桌面工作台，使用 **Java 25 + Swing + FlatLaf** 构建。它把工程管理、结构文件导入、自动布局、交互式样式编辑、结构分析和矢量导出集中在一个应用里。
+English | [简体中文](README.zh-CN.md)
 
-项目不依赖 JavaFX，也不引入额外的 JSON、HTTP、图表或绘图库：**运行时唯一的第三方依赖是 FlatLaf 3.8**，JUnit 5 只用于测试。画布、图标、主题色板、结构解析器、自动布局、SVG 导出和工程文件读写均为本项目自行实现。
+Enchainer is a desktop workbench for RNA secondary structure (RNA 2D), built with **Java 25 + Swing + FlatLaf**. It brings project management, structure-file import, automatic layout, interactive style editing, structural analysis and vector export together in one application.
 
-![Enchainer 主界面](docs/screenshots/main.png)
+The project does not use JavaFX and pulls in no additional JSON, HTTP, charting or drawing libraries: **FlatLaf 3.8 is the only third-party runtime dependency**, and JUnit 5 is used only for tests. The canvas, icons, theme palettes, structure parsers, automatic layout, SVG export and project-file I/O are all implemented in this repository.
 
-## 主要功能
+![Enchainer main window](docs/screenshots/main.png)
 
-| 模块 | 已实现能力 |
+## Key features
+
+| Area | What is implemented |
 | --- | --- |
-| 工程与集合 | 一个工程可以包含多个 Collection；树形项目浏览器、结构计数、按名称/序列搜索、新建/重命名/复制/删除、把主题复制到整个 Collection |
-| 结构导入 | 批量导入 Vienna / dot-bracket、BPSEQ、CT、Stockholm、PDB、Enchainer 脚本 `.ench` 和 FASTA；可把整个文件夹按子目录导入为多个 Collection；导入错误逐文件汇总 |
-| RNA 2D 解析 | 扩展点括号（`()`、`[]`、`{}`、`<>`、`A–Z/a–z`）、交叉配对识别、最大非交叉子树、螺旋（Helix）与连接区（Junction）分类、直接非配对残基归属 |
-| 自动布局 | 按序列顺序把非配对残基和子螺旋分布到连接区圆周；末端环和内部环使用除父螺旋入口外的整圆，按局部几何约束计算紧凑半径；确定性、无残基重叠；支持多层嵌套 |
-| 伪结显示 | 从交叉配对中选取最大非交叉主干进入布局树，其余交叉配对作为覆盖层，用带方向的虚线曲线绘制 |
-| 画布交互 | 滚轮定点缩放、空白处拖拽框选缩放、右键/中键拖拽平移、Fit、1:1；悬停显示残基/配对/区域信息；连续点击残基按“残基 → 碱基对 → 螺旋 → 分支”逐级选择；Shift 多选；强制选择类型（Auto/Residue/Base pair/Helix/Junction/Branch） |
-| 布局编辑 | Move 工具下拖拽螺旋分支绕父连接区旋转，拖拽连接区旋转其子分支，Shift-拖拽圆环调整大小；Layout 面板提供 ±15° 步进、50%–250% 圆环大小滑杆、重置分支、重置全部手动布局；布局撤销/重做独立于主题历史 |
-| 主题与样式 | 5 套主题预设（Enchainer、Botanical、Midnight、Blueprint、Slate & Ink）；Fill / Outline / Backbone / Base pair / Label 颜色；线宽、碱基对线宽、残基大小、标签字号；Detail 1–5 级；当前选择与整结构两种样式作用域；选中对象单独覆盖、重置 |
-| 界面语言 | 中文 / English 双语界面；菜单栏右侧 **语言 / Language** 菜单可随时切换，切换后保留当前工程、选择、视图与面板状态；默认跟随系统区域设置；界面、弹出菜单与文件选择器统一使用支持中文的字体 |
-| 撤销/重做 | 每个结构拥有独立的主题撤销栈（Ctrl+Z / Ctrl+Y）和布局撤销栈（Ctrl+Alt+Z / Ctrl+Alt+Y），各自保留最近 100 步；两个历史互不影响 |
-| 分析面板 | 残基数、碱基对数、螺旋数、连接区数、伪结对数；A/C/G/U 组成条；G-C / A-U / G-U / 其他配对分类；连接区清单（类型、非配对残基数、子螺旋数）；螺旋清单（对数、残基编号范围、配对组成）；点击清单可在画布中选中对应区域 |
-| 点括号编辑 | 默认隐藏、可随时呼出的 Bracket editor 面板；同时编辑序列和点括号、实时校验、应用后重建布局；支持复制、恢复；应用错误不会破坏原结构 |
-| 导出 | 可编辑 SVG（标题、统计、骨架、残基圆与字母、编号、碱基对梯级、伪结虚线弧）；原生 `.enchainer` 工程（JSON，含主题、区域覆盖和手动布局）；Enchainer `.ench` 脚本 |
+| Projects and collections | One project can contain multiple collections; a tree view, structure counts, search by name or sequence, create/rename/duplicate/delete, and copying a theme across an entire collection |
+| Structure import | Batch import of Vienna / dot-bracket, BPSEQ, CT, Stockholm, PDB, Enchainer `.ench` scripts and FASTA; import a whole folder as multiple collections grouped by subdirectory; import errors are summarized per file |
+| RNA 2D parsing | Extended dot-bracket notation (`()`, `[]`, `{}`, `<>`, `A–Z/a–z`), crossing-pair detection, maximum noncrossing subtree, helix and junction classification, and direct assignment of unpaired residues |
+| Automatic layout | Unpaired residues and child helices are distributed around a junction's circumference in sequence order; apical and internal loops use the full circle except for the parent helix entrance, with compact radii derived from local geometric constraints; deterministic, no residue overlap, and supports multilevel nesting |
+| Pseudoknot display | The largest noncrossing backbone selected from crossing pairs enters the layout tree; the remaining crossing pairs are drawn as an overlay of directed dashed curves |
+| Canvas interaction | Cursor-centered wheel zoom, drag a rectangle on empty canvas to zoom to it, right/middle-button drag to pan, Fit and 1:1; hover shows residue, pair and region information; repeated clicks on a residue step from residue → base pair → helix → branch; Shift multi-select; forced selection type (Auto / Residue / Base pair / Helix / Junction / Branch) |
+| Layout editing | With the Move tool, drag a helix branch to rotate it around its parent junction, drag a junction to rotate its child branches, and Shift-drag a ring to resize it; the Layout panel offers ±15° steps, a 50%–250% ring-size slider, reset branch and reset all manual layout; layout undo/redo is independent of theme history |
+| Themes and styles | 5 theme presets (Enchainer, Botanical, Midnight, Blueprint, Slate & Ink); Fill / Outline / Backbone / Base pair / Label colors; line width, base-pair line width, residue size and label font size; Detail levels 1–5; selection-scoped and whole-structure styling; per-object overrides and resets for selected objects |
+| Interface language | Chinese / English interface; switch at any time from the **Language** menu on the right of the menu bar without losing the current project, selection, view or panel state; follows the system locale by default; the interface, popup menus and file chooser use a font that supports Chinese |
+| Undo / redo | Each structure has independent theme (Ctrl+Z / Ctrl+Y) and layout (Ctrl+Alt+Z / Ctrl+Alt+Y) undo stacks, each keeping the last 100 steps; the two histories never affect each other |
+| Analysis panel | Residue count, base-pair count, helix count, junction count and pseudoknot-pair count; A/C/G/U composition bars; G-C / A-U / G-U / other pair classification; junction list (type, unpaired-residue count, child-helix count) and helix list (pair count, residue-number range, pair composition); clicking an entry selects the corresponding region on the canvas |
+| Dot-bracket editing | A Bracket editor panel that is hidden by default and can be opened at any time; edit the sequence and dot-bracket notation together, validate in real time, and rebuild the layout on Apply; copy and restore are supported, and errors on Apply never corrupt the original structure |
+| Export | Editable SVG (title, statistics, backbone, residue circles and letters, numbering, base-pair rungs, dashed pseudoknot arcs); native `.enchainer` project (JSON with theme, per-region overrides and manual layout); Enchainer `.ench` script |
 
-### 界面截图
+### Screenshots
 
-| 打开 Bracket editor | 分析面板 |
+| Bracket editor open | Analysis panel |
 | --- | --- |
-| ![Bracket editor](docs/screenshots/bracket-editor.png) | ![分析面板](docs/screenshots/analysis.png) |
+| ![Bracket editor](docs/screenshots/bracket-editor.png) | ![Analysis panel](docs/screenshots/analysis.png) |
 
-| 选中螺旋后的局部样式编辑 | Midnight 主题与分支选中 |
+| Local style editing after selecting a helix | Midnight theme with a branch selected |
 | --- | --- |
-| ![局部样式](docs/screenshots/selection-style.png) | ![Midnight](docs/screenshots/midnight.png) |
+| ![Local style editing](docs/screenshots/selection-style.png) | ![Midnight](docs/screenshots/midnight.png) |
 
-更多截图与说明见 [docs/README.md](docs/README.md)。
+More screenshots and notes are in [docs/README.md](docs/README.md).
 
-## 运行
+## Running
 
-环境要求：**JDK 25 或更高版本**（项目以 Java 25 为编译和运行基线）。仓库自带 Gradle Wrapper，不需要另装 Gradle 或 Maven。
+Requirements: **JDK 25 or later** (Java 25 is the project's compile and runtime baseline). The repository includes the Gradle Wrapper, so you do not need to install Gradle or Maven separately.
 
 ```powershell
-# 直接运行
+# Run directly
 .\gradlew.bat run
 
-# 生成单文件可执行包
+# Build a single-file executable package
 .\gradlew.bat jar
 java -jar build\libs\Enchainer-1.0.0-exec.jar
 
-# 生成包含启动脚本的安装目录
+# Build an installation directory with launch scripts
 .\gradlew.bat installDist
 .\build\install\Enchainer\bin\Enchainer.bat
 
-# 直接打开一个原生工程
+# Open a native project directly
 java -jar build\libs\Enchainer-1.0.0-exec.jar .\my-project.enchainer
 ```
 
-首次启动会加载内置的 **Starter collection**（6 个示例，无需联网）和一个空的 **My workspace**：
+On first launch, Enchainer loads the built-in **Starter collection** (6 examples, no network required) and an empty **My workspace**:
 
-- `tRNA-Phe · cloverleaf`：酵母 tRNA-Phe 三叶草结构（76 nt，21 bp，4 螺旋 / 5 连接区 / 一个四路连接区）
-- `Four-way junction · designed`：为 Enchainer 设计的 62 nt 四路连接区示例，外 stem 内含三条发夹
-- `Branched RNA · two-level junction`：为 Enchainer 设计的 64 nt 两层分支示例，适合试用区域样式与布局
-- `Pseudoknot · designed`：为 Enchainer 设计的 59 nt 交叉配对示例，演示假结覆盖层
-- `Hairpin with internal loop · BPSEQ`：为 Enchainer 设计的 29 nt BPSEQ 示例，含 3×3 内环
-- `1EHZ · tRNA-Phe from PDB`：从 RCSB PDB 条目 1EHZ 提取、由几何规则推断碱基对的 2D 草稿
+- `tRNA-Phe · cloverleaf`: yeast tRNA-Phe cloverleaf structure (76 nt, 21 bp, 4 helices / 5 junctions / one four-way junction).
+- `Four-way junction · designed`: a 62 nt four-way junction designed for Enchainer, with three hairpins inside the outer stem.
+- `Branched RNA · two-level junction`: a 64 nt two-level branching example designed for Enchainer, useful for trying region styles and layouts.
+- `Pseudoknot · designed`: a 59 nt crossing-pair example designed for Enchainer that demonstrates the pseudoknot overlay.
+- `Hairpin with internal loop · BPSEQ`: a 29 nt BPSEQ example designed for Enchainer with a 3×3 internal loop.
+- `1EHZ · tRNA-Phe from PDB`: a 2D draft extracted from RCSB PDB entry 1EHZ, with base pairs inferred from geometric rules.
 
-## 快速上手
+## Quick start
 
-1. **选结构**：在左侧 Project 树中点击任意结构。启动时默认打开 tRNA-Phe 三叶草；点击 Collection 可把它设为新建/导入操作的目标集合。
-2. **看结构**：鼠标悬停残基，状态栏会显示残基序号、碱基和所属对象。滚轮缩放，空白处拖拽出缩放框，右键或中键拖拽平移；画布工具栏有 Fit 和 1:1。
-3. **选择对象**：单击残基选中它；再次点击同一残基依次升级到碱基对、螺旋、分支。配对残基的点击链是 `R → P → H → BR`，四路连接区中的非配对残基是 `R → J → BR`。Shift-单击可把多个对象加入选择集；此时 Inspector 的编辑只作用于当前选择。
-4. **改样式**：右侧 **Style** 标签页。未选择对象时编辑整个结构；选中对象后编辑该选择（例如一个分支会同时展开为子树中的所有螺旋和连接区）。点击色块打开预设色板和自定义取色器。`Reset whole theme` / `Reset selection style` 恢复预设基线。
-5. **换主题**：在 Style 顶部选择预设后点击 Apply。预设总是应用于整个结构，包括背景色、色板、标签对比色与几何默认值。
-6. **调布局**：把画布工具栏的 **Select** 切换为 **Move**，拖动一条螺旋即可让它绕父连接区旋转；在连接区环内拖动会旋转其全部子分支；按住 Shift 在环内拖动会缩放该圆环。**Layout** 标签页提供 ±15° 精确步进、圆环大小滑杆（100% 为自动半径，可调 50%–250%）与重置。`Reset manual layout` 或 Ctrl+L 可回到自动布局并适配视图。
-7. **改配对**：点击画布工具栏右侧的 **Bracket editor**（或 Ctrl+Shift+B）展开底部编辑器，修改序列/点括号后点击 **Apply pairing**。序列长度、括号配对与非法字符会在应用前校验；应用成功后布局会按新结构重建并自动适配。
-8. **保存/导出**：Ctrl+S 保存 `.enchainer` 工程（同时保存所有 Collection、Theme 覆盖、手动旋转和假结信息）。Ctrl+E 导出当前图形的 SVG；画布工具栏的保存图标导出 Enchainer `.ench` 脚本。
-9. **导入**：顶部 Import 导入一个或多个结构文件；左侧文件夹按钮把整个目录按子目录分组导入为 Collection。对于扩展名未知的文本文件，导入器会根据内容嗅探格式。
-10. **切换语言**：菜单栏右侧的 **语言 / Language** 菜单提供 **中文** 和 **English** 两个选项。切换语言后会重建界面文字，但不会清除当前工程、选择、手动布局或撤销历史；JFileChooser 与右键弹出菜单中的中文也会使用同一套中文字体正常显示。
+1. **Pick a structure.** Click any structure in the Project tree on the left. On startup, the tRNA-Phe cloverleaf opens by default; click a Collection to make it the target for new or imported structures.
+2. **Explore the structure.** Hover over a residue and the status bar shows its residue number, base and containing object. Use the wheel to zoom, drag a zoom box on empty canvas, and drag with the right or middle button to pan; the canvas toolbar has Fit and 1:1.
+3. **Select objects.** Click a residue to select it; click the same residue again to step up to the base pair, helix and branch. For paired residues the click sequence is `R → P → H → BR`; for an unpaired residue in a four-way junction it is `R → J → BR`. Shift-click adds multiple objects to the selection; Inspector edits then apply only to the current selection.
+4. **Change styles.** Use the **Style** tab on the right. With nothing selected you edit the whole structure; with a selection you edit that selection (for example, a branch expands to all helices and junctions in its subtree). Click a swatch to open the preset palette and a custom color picker. `Reset whole theme` and `Reset selection style` restore the preset baseline.
+5. **Switch themes.** Choose a preset at the top of Style and click Apply. A preset always applies to the whole structure, including the background color, palette, label contrast color and geometry defaults.
+6. **Adjust the layout.** Switch the canvas toolbar from **Select** to **Move**. Drag a helix to rotate it around its parent junction; drag inside a junction ring to rotate all of its child branches; Shift-drag inside a ring to resize it. The **Layout** tab provides ±15° steps, a ring-size slider (100% is the automatic radius, adjustable from 50% to 250%) and reset controls. `Reset manual layout` or Ctrl+L returns to the automatic layout and fits the view.
+7. **Edit pairing.** Click **Bracket editor** at the right of the canvas toolbar (or press Ctrl+Shift+B) to open the bottom editor. After changing the sequence or dot-bracket notation, click **Apply pairing**. Sequence length, bracket pairing and invalid characters are validated before applying; on success the layout is rebuilt for the new structure and fitted automatically.
+8. **Save and export.** Ctrl+S saves the `.enchainer` project (including all collections, theme overrides, manual rotations and pseudoknot information). Ctrl+E exports the current diagram as SVG; the save icon on the canvas toolbar exports an Enchainer `.ench` script.
+9. **Import.** Use Import at the top to import one or more structure files; the folder button on the left imports an entire directory as collections grouped by subdirectory. For text files with unknown extensions, the importer detects the format from its content.
+10. **Change language.** The **Language** menu on the right of the menu bar offers **中文** and **English**. Switching rebuilds the interface text without clearing the current project, selection, manual layout or undo history; Chinese text in JFileChooser and context menus is displayed with the same Chinese-capable font.
 
-### 快捷键
+### Keyboard shortcuts
 
-| 快捷键 | 动作 |
+| Shortcut | Action |
 | --- | --- |
-| Ctrl+N / Ctrl+Shift+N | 新建结构 / 新建 Collection |
-| Ctrl+O / Ctrl+S / Ctrl+Shift+S | 打开工程 / 保存 / 另存为 |
-| Ctrl+Alt+N | 新建工程 |
-| Ctrl+I | 导入结构文件 |
-| Ctrl+E | 导出 SVG |
-| Ctrl+Z / Ctrl+Y | 撤销 / 重做主题编辑 |
-| Ctrl+Alt+Z / Ctrl+Alt+Y | 撤销 / 重做布局移动 |
-| Ctrl+L | 重置手动布局 |
-| Ctrl+Shift+B | 显示/隐藏 Bracket editor |
-| Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1 | 放大 / 缩小 / 适配窗口 / 100% |
-| F1 | 打开内置快速上手 |
+| Ctrl+N / Ctrl+Shift+N | New structure / new collection |
+| Ctrl+O / Ctrl+S / Ctrl+Shift+S | Open project / save / save as |
+| Ctrl+Alt+N | New project |
+| Ctrl+I | Import structure files |
+| Ctrl+E | Export SVG |
+| Ctrl+Z / Ctrl+Y | Undo / redo theme edits |
+| Ctrl+Alt+Z / Ctrl+Alt+Y | Undo / redo layout moves |
+| Ctrl+L | Reset manual layout |
+| Ctrl+Shift+B | Show/hide Bracket editor |
+| Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1 | Zoom in / zoom out / fit to window / 100% |
+| F1 | Open the built-in quick start |
 
-## 文件格式
+## File formats
 
-| 格式 | 扩展名 | 说明 |
+| Format | Extensions | Notes |
 | --- | --- | --- |
-| Vienna / dot-bracket | `.vienna`, `.dbn` | 支持一条或多条 `>` 记录；最后一条序列后的点括号行作为配对；支持扩展括号与字母括号。序列中的 `T` 规范化为 `U`。 |
-| BPSEQ | `.bpseq` | `序号 碱基 配对序号`，配对序号为 0 表示未配对；允许注释与空行。 |
-| CT | `.ct` | 跳过标题行，读取 `i base prev next partner natural` 六列；支持不连续编号。 |
-| Stockholm | `.stockholm`, `.sto`, `.stk` | 每个 `//` 块解析为一个结构；优先用 `#=GC RF`，没有时使用第一条序列作为共识；`#=GC SS_cons` 为结构；按列删除序列缺口。 |
-| PDB | `.pdb`, `.ent` | 读取第一个 model 中的 RNA 残基，识别常见修饰核苷酸与 DNA 命名；按碱基几何推断非交叉碱基对。 |
-| Enchainer 脚本 | `.ench` | 解析 `structure { sequence = "..."; bracket = "..." }`；同时支持可选的 `name = "..."`；缺少 sequence 时用 `N` 补齐序列。 |
-| FASTA | `.fasta`, `.fa`, `.fna` | 仅导入序列，初始配对全为未配对（`.`）。 |
-| 原生工程 | `.enchainer` | UTF-8、格式化 JSON；包含全部 Collection、结构、主题（默认值/覆盖）、手动布局、来源路径等。 |
+| Vienna / dot-bracket | `.vienna`, `.dbn` | Supports one or more `>` records; the dot-bracket line after the last sequence provides the pairing; extended and letter brackets are supported. `T` in the sequence is normalized to `U`. |
+| BPSEQ | `.bpseq` | `index base partner-index`, where a partner index of 0 means unpaired; comments and blank lines are allowed. |
+| CT | `.ct` | Skips the header line and reads six columns: `i base prev next partner natural`; non-contiguous numbering is supported. |
+| Stockholm | `.stockholm`, `.sto`, `.stk` | Each `//` block becomes one structure; `#=GC RF` is preferred, falling back to the first sequence as the consensus; `#=GC SS_cons` provides the structure; sequence gaps are removed column by column. |
+| PDB | `.pdb`, `.ent` | Reads RNA residues from the first model and recognizes common modified nucleotides and DNA names; infers noncrossing base pairs from base geometry. |
+| Enchainer script | `.ench` | Parses `structure { sequence = "..."; bracket = "..." }`; also supports an optional `name = "..."`; when sequence is missing, the sequence is padded with `N`. |
+| FASTA | `.fasta`, `.fa`, `.fna` | Imports the sequence only, with all positions initially unpaired (`.`). |
+| Native project | `.enchainer` | UTF-8, pretty-printed JSON; contains all collections, structures, themes (defaults and overrides), manual layouts, source paths and more. |
 
-Enchainer 脚本示例：
+Example Enchainer script:
 
 ```text
 import dev.cdh.enchainer.script.*
@@ -123,104 +125,104 @@ enchainer {
 }
 ```
 
-对没有已知扩展名的文本文件会做内容嗅探（Stockholm 标识、PDB ATOM/HETATM、BPSEQ/CT 行模式、Enchainer 脚本、Vienna 头等）。
+For text files with no recognized extension, the content is sniffed (Stockholm markers, PDB ATOM/HETATM records, BPSEQ/CT line patterns, Enchainer scripts, Vienna headers, etc.).
 
-## 自动布局算法
+## Automatic layout algorithm
 
-布局器位于 `dev.cdh.enchainer.layout.LayoutEngine`，目标是在不使用约束求解器或外部库的前提下，为任意合法的二级结构生成确定且无残基重叠的 2D 图。
+The layout engine lives in `dev.cdh.enchainer.layout.LayoutEngine`. Its goal is to produce a deterministic, residue-overlap-free 2D diagram for any valid secondary structure without a constraint solver or external libraries.
 
-1. **结构分解**：按嵌套关系把连续堆叠的碱基对合并为螺旋；螺旋内侧、螺旋之间或外部的非配对残基组成连接区。J0 为外部连接区，每个螺旋的末端内侧产生一个连接区。连接区类型根据子螺旋数量和非配对残基分布判定为 Apical loop、Bulge、Internal loop、3-way、4-way 等。
-2. **伪结主干**：对所有配对计算最大基数非交叉子集作为布局树，其余交叉配对作为虚线覆盖层。因此互相交叉的两条茎中会保留一条完整茎为正常螺旋，而不是把所有配对都变成弧线。
-3. **递归放置**：每个连接区画在圆周上。沿序列顺序把其直接非配对残基和子螺旋端口放入角槽：非配对残基各占一个等宽角槽，子螺旋占 `PORT_UNITS` 个角槽。末端环（发夹环）和内部环不再被子螺旋的楔形角挤压，而是使用整圆减去父螺旋入口处的一小段圆弧；因此小环保持圆而紧凑，环与环之间的距离由螺旋长度决定。
-4. **半径约束**：连接区半径取满足下述条件的最小值：(a) 环上所有非配对残基中心彼此至少相距 `MIN_RESIDUE_SPACING`；(b) 各子螺旋第一对碱基对的端点、父螺旋闭合碱基对的端点与上述残基之间也满足同样的最小间距；(c) 最小圆半径 `MIN_LOOP_RADIUS`。候选半径通过二分求根求得。`STEP = 13`、`HALF_RUNG = 8.5` 等常量按论文插图的常见比例设置，同时保留用于无重叠验证的最小间距。
-5. **螺旋几何**：螺旋沿端口方向径向延伸，每对碱基垂直于螺旋轴，堆叠间距为 `STEP`；第一对碱基对距父连接区圆心为 `OUTER_GAP × STEP`，子连接区中心位于螺旋内侧末端之外 `INNER_GAP × STEP + 子环半径` 处，因此碱基对梯级和环骨架不会互相穿插。
-6. **确定性**：同一结构、同一手动旋转模型总是产生同一布局，不依赖随机数。
+1. **Structure decomposition.** Consecutive stacked base pairs are merged into helices according to nesting. Unpaired residues inside a helix, between helices or outside them form junctions. J0 is the exterior junction, and each helix end creates a junction on its inner side. The junction type is determined by the number of child helices and the distribution of unpaired residues: Apical loop, Bulge, Internal loop, 3-way, 4-way, etc.
+2. **Pseudoknot backbone.** The maximum-cardinality noncrossing subset of all pairs forms the layout tree, and the remaining crossing pairs become a dashed overlay. Consequently, of two crossing stems one complete stem is kept as a regular helix instead of turning every pair into an arc.
+3. **Recursive placement.** Each junction is laid out on a circle. Its directly owned unpaired residues and child-helix ports occupy angular slots in sequence order: each unpaired residue takes one slot of equal width, and each child helix takes `PORT_UNITS` slots. Apical loops (hairpins) and internal loops are no longer squeezed into a wedge by child helices; instead they use the full circle minus a small arc for the parent helix entrance. Small loops therefore stay round and compact, and the distance between loops is determined by helix length.
+4. **Radius constraints.** A junction's radius is the smallest value that satisfies all of the following: (a) all unpaired-residue centers on the loop are at least `MIN_RESIDUE_SPACING` apart; (b) endpoints of each child helix's first base pair, endpoints of the parent helix's closing base pair, and the residues above obey the same minimum spacing; (c) the minimum circle radius is `MIN_LOOP_RADIUS`. The candidate radius is found by binary search. Constants such as `STEP = 13` and `HALF_RUNG = 8.5` follow typical proportions in publication figures while retaining the minimum spacing used for overlap checks.
+5. **Helix geometry.** A helix extends radially along its port direction, with each base pair perpendicular to the helix axis and stacking separated by `STEP`. The first base pair is `OUTER_GAP × STEP` from the parent junction center, and the child junction center is `INNER_GAP × STEP + child loop radius` beyond the helix's inner end, so base-pair rungs and loop backbones never cut through each other.
+6. **Determinism.** The same structure and the same manual-rotation model always produce the same layout; no random numbers are involved.
 
-自动布局测试会对所有内置示例验证：任意两残基中心距离不小于最小阈值、所有普通碱基对距离等于 `2 × HALF_RUNG`、所有坐标有限且在包围盒内。
+The automatic layout tests verify on every built-in example that the distance between any two residue centers is at least the minimum threshold, every regular base pair has distance `2 × HALF_RUNG`, and all coordinates are finite and within the bounding box.
 
-手动布局只保存“相对自动布局”的增量：螺旋分支角度（绕父连接区）、连接区子分支整体角度（绕自身中心）以及连接区圆环的半径比例（`junctionScale`，1.0 为自动半径）。因此修改点括号后，只要螺旋/连接区 ID 仍存在，原有手动调整就会自然复用；重置手动布局即可回到基于新结构的自动布局。
+Manual layout stores only deltas relative to the automatic layout: helix branch angle (around the parent junction), overall angle of a junction's child branches (around its own center), and a junction ring's radius scale (`junctionScale`, with 1.0 being the automatic radius). After editing the dot-bracket notation, any manual adjustments whose helix/junction IDs still exist are therefore reused naturally; resetting the manual layout returns to the automatic layout for the new structure.
 
-## 主题模型
+## Theme model
 
-样式解析按“全局默认值 → 区域（`H:<id>` / `J:<id>`）→ 更细对象（`P:<left>` / `R:<index>`）→ 选中对象覆盖”的顺序合并：
+Style resolution merges in this order: global defaults → region (`H:<id>` / `J:<id>`) → finer object (`P:<left>` / `R:<index>`) → selected-object overrides:
 
-- `H:<id>`：螺旋中所有残基的填充/描边、骨架线、碱基对线、标签等
-- `J:<id>`：连接区直接非配对残基与环骨架
-- `P:<left>`：某一碱基对的连线颜色/线宽（`left` 为 0 起始的配对左端残基）
-- `R:<index>`：单个残基的填充、描边、标签、大小等
+- `H:<id>`: fill/outline, backbone line, base-pair lines, labels and other properties of all residues in a helix.
+- `J:<id>`: directly owned unpaired residues of a junction and the loop backbone.
+- `P:<left>`: line color/width of one base pair (`left` is the 0-based index of the pair's left residue).
+- `R:<index>`: fill, outline, label, size and other properties of a single residue.
 
-修改全局属性（没有选择对象时）会把它设为新的默认值并清理所有区域覆盖中的同名属性，所以整结构编辑不会出现“某些区域不更新”的情况。修改 Fill 时会自动为新填充色选择对比度足够的 Label 颜色；仍可随后单独覆盖 Label。
+Editing a global property (with no object selected) sets it as the new default and clears the same property from all regional overrides, so a whole-structure edit never leaves some regions out of date. Changing Fill automatically chooses a sufficiently contrasting Label color for the new fill; Label can still be overridden separately afterwards.
 
-Detail 级别：`1` 极简（小点、无梯级、无文字）、`2` 干净（圆 + 细梯级、无文字）、`3` 字母、`4` 字母 + 编号、`5` 完整。编号按主题的 `numberEvery`（默认 10）显示，另外始终显示首尾残基。
+Detail levels: `1` minimal (small dots, no rungs, no text), `2` clean (circles + thin rungs, no text), `3` letters, `4` letters + numbers, `5` full. Numbering is shown according to the theme's `numberEvery` value (default 10); the first and last residues are always shown as well.
 
-主题与布局分别走独立的 `StateHistory`（上限 100），工程文件只持久化最终的 Theme 与 LayoutModel，不持久化撤销栈。
+Themes and layouts use separate `StateHistory` instances (limit 100 each). Project files persist only the final Theme and LayoutModel, not the undo stacks.
 
-## 界面默认值（UIManager）
+## Interface defaults (UIManager)
 
-`Ui.setupLookAndFeel()` 不再硬编码 `UIManager.put(...)` 条目，而是在运行时读取 classpath 中的
-`src/main/resources/ui-defaults.properties` 并注入 `UIManager`。文件中的值按类型自动解析：
+`Ui.setupLookAndFeel()` no longer hardcodes `UIManager.put(...)` entries. Instead, at runtime it reads
+`src/main/resources/ui-defaults.properties` from the classpath and injects the values into `UIManager`. Values are parsed automatically by type:
 
-- `#RRGGBB` 解析为 `Color`，整数解析为 `Integer`，`true/false` 解析为 `Boolean`，其余保留为字符串
-- `@defaultFont`、`@font`、`@font:<size>` 解析为运行时选定的支持中文的界面字体；也支持 `font:<family>,<style>,<size>`
-- `OptionPane.okButtonText.zh` 等 `.zh` 后缀键只在中文本模式下覆盖同名基础键，不会被直接注入 `UIManager`
+- `#RRGGBB` is parsed as a `Color`, integers as `Integer`, and `true/false` as `Boolean`; everything else stays a string.
+- `@defaultFont`, `@font` and `@font:<size>` resolve to the runtime-selected interface font that supports Chinese; `font:<family>,<style>,<size>` is also supported.
+- Keys with a `.zh` suffix, such as `OptionPane.okButtonText.zh`, override the base key only in Chinese mode and are never injected directly into `UIManager`.
 
-修改 properties 文件即可调整树、标签页、滚动条、分隔条、提示框、字体和本地化按钮等 Swing 默认值，无需改动 `Ui.java`。
+Editing the properties file adjusts Swing defaults for trees, tabs, scroll bars, dividers, dialogs, fonts and localized buttons without changing `Ui.java`.
 
-## 工程结构
+## Project structure
 
 ```text
 src/main/java/dev/cdh/
-├── Main.java                         应用入口
+├── Main.java                          Application entry point
 └── enchainer/
-    ├── model/                        RnaStructure、BracketNotation、Helix、Junction、
-    │                                 StructureIndex、Theme/StylePatch、LayoutModel、StateHistory 等
-    ├── io/                           StructureParser、PdbParser、Json、ProjectStore、SampleLibrary
-    ├── layout/                       LayoutEngine、LayoutResult
-    ├── render/                       VectorSink、GraphicsSink、SvgSink、DiagramRenderer、
-    │                                 SvgExporter、ScriptExporter
-    └── ui/                           EnchainerApp、CanvasPanel、ProjectPanel、InspectorPanel、
-                                      BracketEditorPanel、各对话框、手绘 Icons、FlatLaf 配置
-src/main/resources/samples/           离线内置示例数据
-src/main/resources/ui-defaults.properties  UIManager 界面默认值（运行时读取注入）
-src/test/java/                        自动化测试与离屏 UI 快照工具
-docs/screenshots/                     README 与 docs 使用的界面截图
+    ├── model/                        RnaStructure, BracketNotation, Helix, Junction,
+    │                                 StructureIndex, Theme/StylePatch, LayoutModel, StateHistory, etc.
+    ├── io/                           StructureParser, PdbParser, Json, ProjectStore, SampleLibrary
+    ├── layout/                       LayoutEngine, LayoutResult
+    ├── render/                       VectorSink, GraphicsSink, SvgSink, DiagramRenderer,
+    │                                 SvgExporter, ScriptExporter
+    └── ui/                           EnchainerApp, CanvasPanel, ProjectPanel, InspectorPanel,
+                                      BracketEditorPanel, dialogs, custom Icons, FlatLaf setup
+src/main/resources/samples/           Built-in offline sample data
+src/main/resources/ui-defaults.properties  UIManager defaults loaded at runtime
+src/test/java/                        Automated tests and off-screen UI snapshot tool
+docs/screenshots/                     UI screenshots used by the README and docs
 ```
 
-画布和 SVG 共用同一个 `DiagramRenderer` 与 `VectorSink` 抽象，所以导出图与屏幕图在几何、颜色、标签和伪结弧上保持一致；选择光环、悬停与缩放框只由画布层绘制，不会进入 SVG。
+The canvas and SVG export share the same `DiagramRenderer` and `VectorSink` abstraction, so exported diagrams match the on-screen ones in geometry, colors, labels and pseudoknot arcs. Selection halos, hover feedback and zoom boxes are drawn only by the canvas layer and never appear in SVG.
 
-## 测试与验证
+## Testing and verification
 
 ```powershell
-.\gradlew.bat test          # 运行全部自动化测试
-.\gradlew.bat snapshot      # 将 UI 离屏渲染到 build\snapshots，用于视觉检查
-.\gradlew.bat build jar  # 完整构建与单文件包
+.\gradlew.bat test          # Run all automated tests
+.\gradlew.bat snapshot      # Render the UI off-screen into build\snapshots for visual inspection
+.\gradlew.bat build jar     # Full build and single-file package
 ```
 
-测试覆盖：
+Test coverage includes:
 
-- 扩展点括号解析/回写、交叉配对的非交叉主干选择
-- 结构分解的拓扑不变量（每个残基恰好属于一个区域、父连接区确实包含子螺旋、连接区分类）
-- 各类导入器、格式嗅探与错误输入
-- 自动布局的确定性、无残基重叠、碱基对几何、手动旋转影响范围
-- 主题局部/全局覆盖、预设、对比色、深拷贝、独立撤销/重做、清除 redo 的边界
-- 原生工程 JSON 往返（含引号、Unicode、主题覆盖、手动角度、假结）
-- SVG 的 XML 合法性、标题转义、标签数量、假结虚线；Enchainer 脚本导出的可回读性
-- 离屏 UI 控制器：样式编辑、布局旋转、预设、重置、复制主题、点括号修改、面板显示/隐藏
-- 合成鼠标事件：连续点击升级选择、Shift 多选、空白取消、强制选择模式、Move 工具点击/拖拽、滚轮缩放
+- Extended dot-bracket parsing and serialization, and selection of a noncrossing backbone from crossing pairs
+- Topological invariants of structure decomposition (every residue belongs to exactly one region, a parent junction really contains its child helices, junction classification)
+- All importers, format sniffing and invalid input
+- Determinism of automatic layout, absence of residue overlap, base-pair geometry and the scope of manual rotation
+- Local/global theme overrides, presets, contrast colors, deep copies, independent undo/redo and redo-clearing edge cases
+- Native project JSON round trips (including quotes, Unicode, theme overrides, manual angles and pseudoknots)
+- SVG XML validity, title escaping, label counts and dashed pseudoknot arcs; round-trip readability of exported Enchainer scripts
+- Off-screen UI controller behavior: style editing, layout rotation, presets, resets, copying themes, dot-bracket changes and panel show/hide
+- Synthetic mouse events: click-through selection escalation, Shift multi-select, click-empty-to-clear, forced selection mode, Move-tool click/drag and wheel zoom
 
-`snapshot` 任务不需要可见窗口，会依次渲染主界面、Bracket editor、样式、Layout、Analysis、Midnight 预设和所有内置结构。无显示设备时，`UiControllerTest` / `CanvasInteractionTest` 会通过 JUnit Assumption 跳过图形相关部分。
+The `snapshot` task needs no visible window and renders the main window, Bracket editor, style panel, Layout tab, Analysis tab, Midnight preset and every built-in structure in sequence. Without a display device, the graphics-related parts of `UiControllerTest` / `CanvasInteractionTest` are skipped through JUnit assumptions.
 
-## 功能边界
+## Scope and limitations
 
-- 不内嵌浏览器，不执行在线 RNACentral / Rfam 查询；所有数据都来自本地文件或内置示例。
-- 不包含在线交互教程、视频教程、Chimera/ChimeraX 联动、实验数据映射和动画。
-- PDB 碱基对是在本项目中实现的几何启发式：糖苷键距离、重原子接触、碱基平面法向夹角相互验证，再用非交叉动态规划选主干。它不是 RNAView/DSSR 的替代品；对复杂结构、非经典配对或修饰残基可能多推/少推，建议把它当作 2D 草稿，必要时在 Bracket editor 中修正。
-- 伪结采用“非交叉主干 + 覆盖弧”的表达，不会为交叉配对重新求解整体 2D 坐标；因此复杂假结是清楚的示意，而不是物理上分离的拓扑图。
-- `.ench` 导出覆盖序列、点括号和全局 Detail；细粒度主题颜色覆盖和手动布局请使用 `.enchainer` 原生工程保存。
-- 自动布局优先保证确定性、可重复和可测试的无残基重叠，不追求与任何其他工具的逐像素形状一致。
+- There is no embedded browser and no online RNACentral / Rfam lookup; all data comes from local files or built-in examples.
+- There are no interactive online tutorials, video tutorials, Chimera/ChimeraX integration, experimental-data mapping or animations.
+- PDB base pairing uses heuristics implemented in this project: glycosidic-bond distances, heavy-atom contacts and base-plane normal angles are cross-checked, then a noncrossing dynamic program selects the backbone. It is not a replacement for RNAView/DSSR; complex structures, noncanonical pairs or modified residues may lead to over- or under-prediction. Treat the result as a 2D draft and correct it in the Bracket editor where necessary.
+- Pseudoknots use a "noncrossing backbone + overlay arcs" representation and do not re-solve global 2D coordinates for crossing pairs. Complex pseudoknots are therefore clear schematics rather than physically separated topological diagrams.
+- `.ench` export covers the sequence, dot-bracket notation and global Detail setting; save fine-grained theme color overrides and manual layout in the `.enchainer` native project format.
+- Automatic layout prioritizes determinism, reproducibility and testable residue-overlap avoidance; it does not aim to match any other tool pixel for pixel.
 
-## 数据来源与许可
+## Data sources and license
 
-- 项目源代码采用 MIT License，见 [LICENSE](LICENSE)。
-- 内置的 `trna_cloverleaf.vienna`、`four_way_junction.vienna`、`branched_rna.vienna`、`pseudoknot_demo.vienna` 和 `hairpin_internal_loop.bpseq` 是为 Enchainer 创建或构造的示例数据。
-- PDB 示例为 RCSB PDB 条目 [1EHZ](https://www.rcsb.org/structure/1EHZ)，仅用于演示 PDB 导入与 2D 草稿生成。
+- The project source code is licensed under the MIT License; see [LICENSE](LICENSE).
+- The built-in `trna_cloverleaf.vienna`, `four_way_junction.vienna`, `branched_rna.vienna`, `pseudoknot_demo.vienna` and `hairpin_internal_loop.bpseq` are sample data created or constructed for Enchainer.
+- The PDB example is RCSB PDB entry [1EHZ](https://www.rcsb.org/structure/1EHZ), used only to demonstrate PDB import and 2D draft generation.
