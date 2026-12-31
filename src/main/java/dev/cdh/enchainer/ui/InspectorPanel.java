@@ -330,10 +330,10 @@ public final class InspectorPanel extends JPanel {
         tips.add(tip(tr("Move tool", "移动工具"), tr("Switch from Select to Move, then drag a branch to rotate it, drag inside a loop to rotate it, "
                 + "or Shift-drag a loop to resize its ring.",
                 "切换到移动工具后，拖拽分支可旋转，在环内拖拽可旋转整个圆环，Shift-拖拽圆环可调整大小。")));
-        tips.add(tip(tr("Zoom window", "框选缩放"), tr("In Select mode, drag on empty canvas to zoom into that rectangle.",
-                "在选择模式下，于空白画布拖拽可缩放到该矩形区域。")));
-        tips.add(tip(tr("Pan & zoom", "平移与缩放"), tr("Right-drag or middle-drag pans. The mouse wheel zooms around the pointer.",
-                "右键或中键拖拽可平移；滚轮围绕指针缩放。")));
+        tips.add(tip(tr("Zoom window", "框选缩放"), tr("In Select mode, Shift-drag on empty canvas to zoom into that rectangle.",
+                "在选择模式下，Shift-拖拽空白处可缩放到该矩形区域。")));
+        tips.add(tip(tr("Pan & zoom", "平移与缩放"), tr("Left-drag pans the canvas. The mouse wheel zooms around the pointer; Shift-drag on empty canvas zooms to a rectangle.",
+                "左键拖拽可平移画布；滚轮围绕指针缩放；Shift-拖拽空白处可框选缩放。")));
         tips.add(tip(tr("History", "历史"), tr("Ctrl+Alt+Z undoes layout moves; Ctrl+Alt+Y redoes them. Theme history uses Ctrl+Z / Ctrl+Y.",
                 "Ctrl+Alt+Z/Y 撤销/重做布局；主题历史使用 Ctrl+Z/Y。")));
         content.add(tips, gc);

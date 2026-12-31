@@ -100,9 +100,29 @@ class CanvasInteractionTest {
         dispatch(MouseEvent.MOUSE_RELEASED, to, InputEvent.SHIFT_DOWN_MASK, MouseEvent.BUTTON1, 0);
     }
 
+    private void rightDrag(Point from, Point to) {
+        int down = InputEvent.BUTTON3_DOWN_MASK;
+        dispatch(MouseEvent.MOUSE_PRESSED, from, down, MouseEvent.BUTTON3, 0);
+        dispatch(MouseEvent.MOUSE_DRAGGED, new Point(from.x + (to.x - from.x) / 2, from.y + (to.y - from.y) / 2),
+                down, MouseEvent.NOBUTTON, 0);
+        dispatch(MouseEvent.MOUSE_DRAGGED, to, down, MouseEvent.NOBUTTON, 0);
+        dispatch(MouseEvent.MOUSE_RELEASED, to, 0, MouseEvent.BUTTON3, 0);
+    }
+
+    private void rightClick(Point p) {
+        dispatch(MouseEvent.MOUSE_PRESSED, p, InputEvent.BUTTON3_DOWN_MASK, MouseEvent.BUTTON3, 0);
+        dispatch(MouseEvent.MOUSE_RELEASED, p, 0, MouseEvent.BUTTON3, 0);
+    }
+
     private void dispatch(int id, Point p, int modifiers, int button, int clickCount) {
         MouseEvent event = new MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, p.x, p.y, clickCount, false, button);
         canvas.dispatchEvent(event);
+    }
+
+    private double field(String name) throws Exception {
+        Field f = CanvasPanel.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.getDouble(canvas);
     }
 
     @Test
@@ -200,15 +220,60 @@ class CanvasInteractionTest {
 
     @Test
     void mouseWheelChangesZoomAroundThePointer() throws Exception {
-        Field scaleField = CanvasPanel.class.getDeclaredField("scale");
-        scaleField.setAccessible(true);
-        double before = scaleField.getDouble(canvas);
+        double before = field("scale");
         Point p = canvas.residueScreenPoint(0);
         MouseWheelEvent wheel = new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0,
                 p.x, p.y, 0, 0, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, -2);
         canvas.dispatchEvent(wheel);
-        double after = scaleField.getDouble(canvas);
+        double after = field("scale");
         assertTrue(after > before * 1.1, "wheel up should zoom in");
+    }
+
+    @Test
+    void leftDragPansTheCanvasAndKeepsTheSelection() throws Exception {
+        app.setSelection(Set.of("R:0"));
+        double beforeX = field("viewX");
+        double beforeY = field("viewY");
+        Point from = new Point(canvas.getWidth() - 30, 30);
+        Point to = new Point(from.x - 45, from.y + 35);
+
+        drag(from, to);
+
+        assertNotEquals(beforeX, field("viewX"), "dragging left should pan horizontally");
+        assertNotEquals(beforeY, field("viewY"), "dragging left should pan vertically");
+        assertEquals(Set.of("R:0"), app.selection(), "panning must not clear or change the selection");
+    }
+
+    @Test
+    void shiftDragOnEmptyCanvasStillCreatesAZoomWindow() throws Exception {
+        double before = field("scale");
+        Point from = new Point(8, canvas.getHeight() - 8);
+        Point to = new Point(68, canvas.getHeight() - 68);
+
+        shiftDrag(from, to);
+
+        assertNotEquals(before, field("scale"), "Shift-drag on empty canvas should still zoom to the rectangle");
+    }
+
+    @Test
+    void rightMouseButtonHasNoCanvasAction() throws Exception {
+        canvas.setTool(CanvasPanel.Tool.ROTATE);
+        double beforeX = field("viewX");
+        double beforeY = field("viewY");
+        RnaStructure s = app.currentStructure();
+        Point start = canvas.residueScreenPoint(9);
+        assertNotNull(start);
+
+        rightDrag(start, new Point(start.x + 55, start.y + 20));
+
+        assertEquals(beforeX, field("viewX"), "right-drag must not pan");
+        assertEquals(beforeY, field("viewY"), "right-drag must not pan vertically");
+        assertTrue(s.layoutModel().isEmpty(), "right-drag must not rotate a branch");
+
+        canvas.setTool(CanvasPanel.Tool.SELECT);
+        app.setSelection(Set.of());
+        rightClick(canvas.residueScreenPoint(0));
+        assertTrue(app.selection().isEmpty(), "right-click must not select a residue");
     }
 
     private static <T extends Component> T find(Component root, Class<T> type) {

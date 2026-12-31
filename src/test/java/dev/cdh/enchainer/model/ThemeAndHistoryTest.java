@@ -62,7 +62,7 @@ class ThemeAndHistoryTest {
         assertEquals(s.index().helices().size() + s.index().junctions().size(), theme.overrides().size());
         assertEquals(new Color(0x60A5FA), theme.resolve("J:0").fill());
         assertEquals(new Color(0xA78BFA), theme.resolve("H:0").fill());
-        assertTrue(Theme.luminance(theme.resolve("H:0").label()) < 0.2, "pastel fill gets a dark label");
+        assertEquals(Color.WHITE, theme.resolve("H:0").label(), "preset residue labels default to white");
 
         Theme copy = theme.copy();
         copy.setOverride("H:0", new StylePatch().withFill(Color.RED));
@@ -70,6 +70,25 @@ class ThemeAndHistoryTest {
         assertEquals(Color.RED, copy.resolve("H:0").fill());
         copy.setBackground(Color.BLACK);
         assertNotEquals(Color.BLACK, theme.background());
+    }
+
+    @Test
+    void defaultAndPresetResidueLabelsAreAllWhite() {
+        RnaStructure s = trna();
+        for (String name : ThemeFactory.presetNames()) {
+            Theme theme = ThemeFactory.newTheme(name);
+            ThemeFactory.applyPreset(theme, s.index(), name);
+            assertEquals(Color.WHITE, theme.baseStyle().label(), name + " base label");
+            for (Helix h : s.index().helices()) {
+                assertEquals(Color.WHITE, theme.resolve("H:" + h.id).label(), name + " helix H" + h.id);
+            }
+            for (Junction j : s.index().junctions()) {
+                assertEquals(Color.WHITE, theme.resolve("J:" + j.id).label(), name + " junction J" + j.id);
+            }
+            for (int r = 0; r < s.length(); r++) {
+                assertEquals(Color.WHITE, theme.resolveResidue(s.index(), r).label(), name + " residue " + r);
+            }
+        }
     }
 
     @Test

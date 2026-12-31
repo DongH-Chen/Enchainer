@@ -249,7 +249,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         selectButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         selectButton.setFont(Ui.font(12, Font.BOLD));
         selectButton.addActionListener(e -> setCanvasTool(CanvasPanel.Tool.SELECT));
-        selectButton.setToolTipText(tr("Select objects, pan/zoom, and drag a zoom window on empty canvas", "选择对象、平移/缩放，并在空白画布上拖拽框选缩放"));
+        selectButton.setToolTipText(tr("Select objects, pan by left-dragging, and Shift-drag empty canvas for a zoom window", "选择对象、左键拖拽平移，并 Shift-拖拽空白处框选缩放"));
         moveButton = new JButton(tr("Move", "移动"), Icons.of("rotate", 15, Ui.TEXT_SOFT));
         moveButton.setFocusable(false);
         moveButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));

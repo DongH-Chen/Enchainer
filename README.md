@@ -17,7 +17,7 @@ The project does not use JavaFX and pulls in no additional JSON, HTTP, charting 
 | RNA 2D parsing | Extended dot-bracket notation (`()`, `[]`, `{}`, `<>`, `A–Z/a–z`), crossing-pair detection, maximum noncrossing subtree, helix and junction classification, and direct assignment of unpaired residues |
 | Automatic layout | Unpaired residues and child helices are distributed around a junction's circumference in sequence order; apical and internal loops use the full circle except for the parent helix entrance, with compact radii derived from local geometric constraints; deterministic, no residue overlap, and supports multilevel nesting |
 | Pseudoknot display | The largest noncrossing backbone selected from crossing pairs enters the layout tree; the remaining crossing pairs are drawn as an overlay of directed dashed curves |
-| Canvas interaction | Cursor-centered wheel zoom, drag a rectangle on empty canvas to zoom to it, right/middle-button drag to pan, Fit and 1:1; hover shows residue, pair and region information; repeated clicks on a residue step from residue → base pair → helix → branch; Shift multi-select; forced selection type (Auto / Residue / Base pair / Helix / Junction / Branch) |
+| Canvas interaction | Cursor-centered wheel zoom, left-drag to pan, Shift-drag on empty canvas to zoom to a rectangle, Fit and 1:1; hover shows residue, pair and region information; repeated clicks on a residue step from residue → base pair → helix → branch; Shift multi-select; forced selection type (Auto / Residue / Base pair / Helix / Junction / Branch) |
 | Layout editing | With the Move tool, drag a helix branch to rotate it around its parent junction, drag a junction to rotate its child branches, and Shift-drag a ring to resize it; the Layout panel offers ±15° steps, a 50%–250% ring-size slider, reset branch and reset all manual layout; layout undo/redo is independent of theme history |
 | Themes and styles | 5 theme presets (Enchainer, Botanical, Midnight, Blueprint, Slate & Ink); Fill / Outline / Backbone / Base pair / Label colors; line width, base-pair line width, residue size and label font size; Detail levels 1–5; selection-scoped and whole-structure styling; per-object overrides and resets for selected objects |
 | Interface language | Chinese / English interface; switch at any time from the **Language** menu on the right of the menu bar without losing the current project, selection, view or panel state; follows the system locale by default; the interface, popup menus and file chooser use a font that supports Chinese |
@@ -70,15 +70,15 @@ On first launch, Enchainer loads the built-in **Starter collection** (6 examples
 ## Quick start
 
 1. **Pick a structure.** Click any structure in the Project tree on the left. On startup, the tRNA-Phe cloverleaf opens by default; click a Collection to make it the target for new or imported structures.
-2. **Explore the structure.** Hover over a residue and the status bar shows its residue number, base and containing object. Use the wheel to zoom, drag a zoom box on empty canvas, and drag with the right or middle button to pan; the canvas toolbar has Fit and 1:1.
+2. **Explore the structure.** Hover over a residue and the status bar shows its residue number, base and containing object. Use the wheel to zoom, hold the left mouse button and drag to pan the canvas (Shift-drag on empty canvas for a zoom box), and use Fit and 1:1 on the canvas toolbar.
 3. **Select objects.** Click a residue to select it; click the same residue again to step up to the base pair, helix and branch. For paired residues the click sequence is `R → P → H → BR`; for an unpaired residue in a four-way junction it is `R → J → BR`. Shift-click adds multiple objects to the selection; Inspector edits then apply only to the current selection.
 4. **Change styles.** Use the **Style** tab on the right. With nothing selected you edit the whole structure; with a selection you edit that selection (for example, a branch expands to all helices and junctions in its subtree). Click a swatch to open the preset palette and a custom color picker. `Reset whole theme` and `Reset selection style` restore the preset baseline.
-5. **Switch themes.** Choose a preset at the top of Style and click Apply. A preset always applies to the whole structure, including the background color, palette, label contrast color and geometry defaults.
+5. **Switch themes.** Choose a preset at the top of Style and click Apply. A preset always applies to the whole structure, including the background color, palette, white residue-label color and geometry defaults.
 6. **Adjust the layout.** Switch the canvas toolbar from **Select** to **Move**. Drag a helix to rotate it around its parent junction; drag inside a junction ring to rotate all of its child branches; Shift-drag inside a ring to resize it. The **Layout** tab provides ±15° steps, a ring-size slider (100% is the automatic radius, adjustable from 50% to 250%) and reset controls. `Reset manual layout` or Ctrl+L returns to the automatic layout and fits the view.
 7. **Edit pairing.** Click **Bracket editor** at the right of the canvas toolbar (or press Ctrl+Shift+B) to open the bottom editor. After changing the sequence or dot-bracket notation, click **Apply pairing**. Sequence length, bracket pairing and invalid characters are validated before applying; on success the layout is rebuilt for the new structure and fitted automatically.
 8. **Save and export.** Ctrl+S saves the `.enchainer` project (including all collections, theme overrides, manual rotations and pseudoknot information). Ctrl+E exports the current diagram as SVG; the save icon on the canvas toolbar exports an Enchainer `.ench` script.
 9. **Import.** Use Import at the top to import one or more structure files; the folder button on the left imports an entire directory as collections grouped by subdirectory. For text files with unknown extensions, the importer detects the format from its content.
-10. **Change language.** The **Language** menu on the right of the menu bar offers **中文** and **English**. Switching rebuilds the interface text without clearing the current project, selection, manual layout or undo history; Chinese text in JFileChooser and context menus is displayed with the same Chinese-capable font.
+10. **Change language.** The **Language** menu on the right of the menu bar offers **中文** and **English**. Switching rebuilds the interface text without clearing the current project, selection, manual layout or undo history; Chinese text in JFileChooser dialogs and other popup windows is displayed with the same Chinese-capable font.
 
 ### Keyboard shortcuts
 
@@ -151,7 +151,7 @@ Style resolution merges in this order: global defaults → region (`H:<id>` / `J
 - `P:<left>`: line color/width of one base pair (`left` is the 0-based index of the pair's left residue).
 - `R:<index>`: fill, outline, label, size and other properties of a single residue.
 
-Editing a global property (with no object selected) sets it as the new default and clears the same property from all regional overrides, so a whole-structure edit never leaves some regions out of date. Changing Fill automatically chooses a sufficiently contrasting Label color for the new fill; Label can still be overridden separately afterwards.
+Editing a global property (with no object selected) sets it as the new default and clears the same property from all regional overrides, so a whole-structure edit never leaves some regions out of date. Default and preset residue labels are white. Changing Fill (without a separate Label change) still automatically chooses a sufficiently contrasting Label color for the new fill; Label can still be overridden separately afterwards.
 
 Detail levels: `1` minimal (small dots, no rungs, no text), `2` clean (circles + thin rungs, no text), `3` letters, `4` letters + numbers, `5` full. Numbering is shown according to the theme's `numberEvery` value (default 10); the first and last residues are always shown as well.
 
@@ -167,6 +167,17 @@ Themes and layouts use separate `StateHistory` instances (limit 100 each). Proje
 - Keys with a `.zh` suffix, such as `OptionPane.okButtonText.zh`, override the base key only in Chinese mode and are never injected directly into `UIManager`.
 
 Editing the properties file adjusts Swing defaults for trees, tabs, scroll bars, dividers, dialogs, fonts and localized buttons without changing `Ui.java`.
+
+### Button client-property styles
+
+The FlatLaf style strings applied by the button factories in `Ui.java` live in `src/main/resources/ui-styles.properties`. The file is read once at startup, and each value is passed verbatim to `FlatClientProperties.STYLE`:
+
+- `button.primary.style`: filled accent button for the main action in a region
+- `button.secondary.style`: white bordered button for regular actions
+- `button.soft.style`: light accent button used in the project panel
+- `button.icon.style`: borderless icon button
+
+`Ui.applyStyle(component, key)` applies any named style from this file to a component. To adjust button colors, borders, margins or state colors, edit the properties file and restart the application; no Java code needs to be recompiled.
 
 ## Project structure
 
@@ -184,6 +195,7 @@ src/main/java/dev/cdh/
                                       BracketEditorPanel, dialogs, custom Icons, FlatLaf setup
 src/main/resources/samples/           Built-in offline sample data
 src/main/resources/ui-defaults.properties  UIManager defaults loaded at runtime
+src/main/resources/ui-styles.properties    FlatLaf button styles loaded at runtime
 src/test/java/                        Automated tests and off-screen UI snapshot tool
 docs/screenshots/                     UI screenshots used by the README and docs
 ```

@@ -7,13 +7,12 @@ import dev.cdh.enchainer.model.StructureCollection;
 import module java.desktop;
 
 import javax.swing.event.DocumentEvent;
-import java.awt.event.MouseEvent;
 import java.util.Locale;
 
 import static dev.cdh.enchainer.ui.I18n.tr;
 
 /**
- * Project explorer: project, collections and structures with search and context actions.
+ * Project explorer: project, collections and structures with search.
  */
 public final class ProjectPanel extends JPanel {
     private final EnchainerApp app;
@@ -115,18 +114,6 @@ public final class ProjectPanel extends JPanel {
             else if (selectedObject instanceof StructureCollection c) app.onTreeCollectionSelected(c);
             else app.onTreeProjectSelected();
         });
-        tree.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                maybePopup(e);
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                maybePopup(e);
-            }
-        });
-
         Ui.RoundedPanel treeCard = new Ui.RoundedPanel(Ui.SURFACE, Ui.BORDER, 14);
         treeCard.setLayout(new BorderLayout());
         treeCard.setBorder(new EmptyBorder(4, 4, 4, 4));
@@ -222,47 +209,6 @@ public final class ProjectPanel extends JPanel {
 
     public RnaStructure selectedStructure() {
         return selectedObject instanceof RnaStructure s ? s : null;
-    }
-
-    private void maybePopup(MouseEvent e) {
-        if (!e.isPopupTrigger()) return;
-        TreePath path = tree.getPathForLocation(e.getX(), e.getY());
-        if (path == null) path = new TreePath(rootNode.getPath());
-        tree.setSelectionPath(path);
-        DefaultMutableTreeNode node = (DefaultMutableTreeNode) path.getLastPathComponent();
-        Object value = node.getUserObject();
-        JPopupMenu menu = new JPopupMenu();
-        if (value instanceof RnaStructure) {
-            addItem(menu, tr("Open", "打开"), app::actionOpenSelected);
-            addItem(menu, tr("Rename…", "重命名…"), app::actionRenameSelection);
-            addItem(menu, tr("Duplicate", "创建副本"), app::actionDuplicateSelection);
-            addItem(menu, tr("Export SVG…", "导出 SVG…"), app::actionExportSvg);
-            addItem(menu, tr("Export Enchainer script…", "导出 Enchainer 脚本…"), app::actionExportScript);
-            menu.addSeparator();
-            addItem(menu, tr("Delete structure", "删除结构"), app::actionDeleteSelection);
-        } else if (value instanceof StructureCollection) {
-            addItem(menu, tr("New structure…", "新建结构…"), app::actionNewStructure);
-            addItem(menu, tr("Import files…", "导入文件…"), app::actionImportFiles);
-            addItem(menu, tr("Import folder…", "导入文件夹…"), app::actionImportFolder);
-            addItem(menu, tr("Rename collection…", "重命名集合…"), app::actionRenameSelection);
-            menu.addSeparator();
-            addItem(menu, tr("Delete collection", "删除集合"), app::actionDeleteSelection);
-        } else {
-            addItem(menu, tr("New structure…", "新建结构…"), app::actionNewStructure);
-            addItem(menu, tr("New collection…", "新建集合…"), app::actionNewCollection);
-            addItem(menu, tr("Import files…", "导入文件…"), app::actionImportFiles);
-            addItem(menu, tr("Import folder…", "导入文件夹…"), app::actionImportFolder);
-            menu.addSeparator();
-            addItem(menu, tr("Rename project…", "重命名项目…"), app::actionRenameSelection);
-        }
-        menu.show(tree, e.getX(), e.getY());
-    }
-
-    private void addItem(JPopupMenu menu, String text, Runnable action) {
-        JMenuItem item = new JMenuItem(text);
-        item.setFont(Ui.font(12, Font.PLAIN));
-        item.addActionListener(_ -> action.run());
-        menu.add(item);
     }
 
     private static final class ProjectTreeRenderer extends DefaultTreeCellRenderer {

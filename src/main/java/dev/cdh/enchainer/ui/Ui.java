@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
 
-/** Shared look-and-feel constants and small Swing factories. */
+/** Shared look-and-feel constants, resource-backed styles and small Swing factories. */
 public final class Ui {
     public static final Color BG = new Color(0xF3F5F9);
     public static final Color SURFACE = Color.WHITE;
@@ -39,6 +39,8 @@ public final class Ui {
     private static final String FONT_FAMILY = chooseFont();
     private static final String MONO_FAMILY = chooseMono();
     private static final String UI_DEFAULTS_RESOURCE = "/ui-defaults.properties";
+    private static final String UI_STYLES_RESOURCE = "/ui-styles.properties";
+    private static final Properties CLIENT_STYLES = loadResource(UI_STYLES_RESOURCE);
 
     private Ui() {
     }
@@ -87,15 +89,7 @@ public final class Ui {
      * look and feel can be adjusted without recompiling the application.
      */
     private static void injectUiDefaults() {
-        Properties properties = new Properties();
-        try (InputStream in = Ui.class.getResourceAsStream(UI_DEFAULTS_RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("Missing UI defaults resource: " + UI_DEFAULTS_RESOURCE);
-            }
-            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (IOException ex) {
-            throw new IllegalStateException("Could not read UI defaults resource: " + UI_DEFAULTS_RESOURCE, ex);
-        }
+        Properties properties = loadResource(UI_DEFAULTS_RESOURCE);
         boolean chinese = I18n.isChinese();
         for (String key : properties.stringPropertyNames()) {
             if (key.endsWith(".zh")) continue;
@@ -103,6 +97,20 @@ public final class Ui {
             if (raw == null) continue;
             UIManager.put(key, parseUiValue(raw.trim()));
         }
+    }
+
+    /** Reads a UTF-8 properties resource from the application classpath. */
+    private static Properties loadResource(String resource) {
+        Properties properties = new Properties();
+        try (InputStream in = Ui.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing UI resource: " + resource);
+            }
+            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not read UI resource: " + resource, ex);
+        }
+        return properties;
     }
 
     /** Converts a properties value into the object type expected by UIManager. */
@@ -162,10 +170,8 @@ public final class Ui {
         b.setFont(font(12, Font.BOLD));
         b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.putClientProperty(FlatClientProperties.STYLE,
-                "arc: 12; borderWidth: 0; background: #0F766E; foreground: #FFFFFF; hoverBackground: #115E59; pressedBackground: #134E4A; disabledBackground: #A7C9C4; disabledText: #F1F5F9; margin: 7,14,7,14;");
         if (action != null) b.addActionListener(action);
-        return b;
+        return applyStyle(b, "button.primary.style");
     }
 
     public static JButton secondaryButton(String text, Icon icon, ActionListener action) {
@@ -173,18 +179,14 @@ public final class Ui {
         b.setFont(font(12, Font.PLAIN));
         b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.putClientProperty(FlatClientProperties.STYLE,
-                "arc: 12; borderWidth: 1; borderColor: #D8E0EA; background: #FFFFFF; foreground: #334155; hoverBackground: #F1F5F9; pressedBackground: #E2E8F0; disabledBackground: #F8FAFC; margin: 7,12,7,12;");
         if (action != null) b.addActionListener(action);
-        return b;
+        return applyStyle(b, "button.secondary.style");
     }
 
     public static JButton softButton(String text, Icon icon, ActionListener action) {
         JButton b = secondaryButton(text, icon, action);
         b.setFont(font(11, Font.BOLD));
-        b.putClientProperty(FlatClientProperties.STYLE,
-                "arc: 10; borderWidth: 1; borderColor: #B9E1DB; background: #E6F4F1; foreground: #0F5F58; hoverBackground: #D7EFEA; pressedBackground: #C7E7E1; margin: 5,10,5,10;");
-        return b;
+        return applyStyle(b, "button.soft.style");
     }
 
     public static JButton iconButton(String iconName, String tooltip, ActionListener action) {
@@ -192,10 +194,8 @@ public final class Ui {
         b.setToolTipText(tooltip);
         b.setFocusable(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.putClientProperty(FlatClientProperties.STYLE,
-                "arc: 10; borderWidth: 0; background: #FFFFFF; hoverBackground: #EAF3F1; pressedBackground: #DDEFEC; margin: 5,7,5,7;");
         b.addActionListener(action);
-        return b;
+        return applyStyle(b, "button.icon.style");
     }
 
     public static RoundedPanel card(int padding) {
@@ -269,8 +269,18 @@ public final class Ui {
         label.setText("<html><body style='margin:0'>" + html + "</body></html>");
     }
 
-    public static void applyFlat(JComponent c, String style) {
-        c.putClientProperty(FlatClientProperties.STYLE, style);
+    /** Applies a named FlatLaf client-property style loaded from {@code /ui-styles.properties}. */
+    public static <T extends JComponent> T applyStyle(T component, String styleKey) {
+        component.putClientProperty(FlatClientProperties.STYLE, configuredStyle(styleKey));
+        return component;
+    }
+
+    private static String configuredStyle(String styleKey) {
+        String style = CLIENT_STYLES.getProperty(styleKey);
+        if (style == null || style.isBlank()) {
+            throw new IllegalStateException("Missing UI style '" + styleKey + "' in " + UI_STYLES_RESOURCE);
+        }
+        return style.trim();
     }
 
     public static void border(javax.swing.JComponent c, int top, int left, int bottom, int right) {

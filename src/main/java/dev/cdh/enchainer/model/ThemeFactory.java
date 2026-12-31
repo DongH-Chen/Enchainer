@@ -71,7 +71,7 @@ public final class ThemeFactory {
     private static StylePatch darkDefaults() {
         return baseGeometry(new StylePatch()
                 .withFill(new Color(0x94A3B8)).withStroke(new Color(0xE2E8F0))
-                .withBackbone(new Color(0x94A3B8)).withPair(new Color(0x94A3B8)).withLabel(new Color(0x0B1220)));
+                .withBackbone(new Color(0x94A3B8)).withPair(new Color(0x94A3B8)).withLabel(Color.WHITE));
     }
 
     public static List<String> presetNames() {
@@ -85,7 +85,7 @@ public final class ThemeFactory {
 
     public static List<Color> allSwatches() {
         List<Color> result = new ArrayList<>(List.of(
-                new Color(0x0F172A), new Color(0x334155), new Color(0x64748B), new Color(0x94A3B8),
+                new Color(0x0FFFFF), new Color(0x334155), new Color(0x64748B), new Color(0x94A3B8),
                 new Color(0xE2E8F0), new Color(0xFFFFFF), new Color(0xEF4444), new Color(0xF97316),
                 new Color(0xF59E0B), new Color(0xEAB308), new Color(0x84CC16), new Color(0x22C55E),
                 new Color(0x10B981), new Color(0x14B8A6), new Color(0x06B6D4), new Color(0x0EA5E9),
@@ -153,7 +153,7 @@ public final class ThemeFactory {
         Color pair = dark ? Theme.mix(c, Color.WHITE, 0.48) : Theme.mix(c, Color.BLACK, 0.18);
         return new StylePatch()
                 .withFill(c).withStroke(stroke).withBackbone(backbone).withPair(pair)
-                .withLabel(Theme.contrastText(c));
+                .withLabel(Color.WHITE);
     }
 
     private static int parseId(String key) {

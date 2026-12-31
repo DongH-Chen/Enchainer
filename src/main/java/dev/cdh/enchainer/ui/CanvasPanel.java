@@ -95,10 +95,10 @@ public final class CanvasPanel extends JComponent {
     private Point lastPoint;
     private Rectangle zoomRect;
     private boolean panning;
+    private boolean panPending;
     private boolean zoomRectActive;
     private boolean movedEnough;
     private int pendingResidue = -1;
-    private int activeButton = MouseEvent.BUTTON1;
 
     private boolean rotatePending;
     private boolean rotating;
@@ -344,7 +344,7 @@ public final class CanvasPanel extends JComponent {
         g.drawString(clip(subtitle, sfm, panelW - 40), x + 24, y + 44);
 
         if (getWidth() > 760) {
-            String hint = tool == Tool.ROTATE ? tr("Drag a branch to rotate · Drag inside a loop to rotate · Shift-drag a loop to resize its ring", "拖拽分支旋转 · 在环内拖拽旋转圆环 · Shift-拖拽圆环调整大小") : tr("Wheel: zoom   ·   Drag empty space: zoom window   ·   Right-drag: pan   ·   Shift-click: multi-select", "滚轮：缩放   ·   空白处拖拽：框选缩放   ·   右键拖拽：平移   ·   Shift-单击：多选");
+            String hint = tool == Tool.ROTATE ? tr("Drag a branch to rotate · Drag inside a loop to rotate · Shift-drag a loop to resize its ring", "拖拽分支旋转 · 在环内拖拽旋转圆环 · Shift-拖拽圆环调整大小") : tr("Wheel: zoom   ·   Drag: pan canvas   ·   Shift-drag empty: zoom window   ·   Shift-click: multi-select", "滚轮：缩放   ·   拖拽：平移画布   ·   Shift-拖拽空白处：框选缩放   ·   Shift-单击：多选");
             Font hintFont = Ui.font(10, Font.PLAIN);
             g.setFont(hintFont);
             FontMetrics hfm = g.getFontMetrics();
@@ -568,6 +568,7 @@ public final class CanvasPanel extends JComponent {
         lastPoint = null;
         zoomRect = null;
         panning = false;
+        panPending = false;
         zoomRectActive = false;
         movedEnough = false;
         pendingResidue = -1;
@@ -707,10 +708,20 @@ public final class CanvasPanel extends JComponent {
         }
     }
 
+    private void panTo(Point point) {
+        int dx = point.x - lastPoint.x;
+        int dy = point.y - lastPoint.y;
+        viewX -= dx / scale;
+        viewY -= dy / scale;
+        autoFit = false;
+        lastPoint = point;
+        repaint();
+    }
+
     private final class MouseHandler extends MouseAdapter {
         @Override
         public void mousePressed(MouseEvent e) {
-            if (structure == null) return;
+            if (structure == null || e.getButton() == MouseEvent.BUTTON3) return;
             requestFocusInWindow();
             pressPoint = e.getPoint();
             lastPoint = pressPoint;
@@ -723,8 +734,9 @@ public final class CanvasPanel extends JComponent {
             resizing = false;
             gestureBegan = false;
             zoomRectActive = false;
-            activeButton = e.getButton();
-            if (e.getButton() == MouseEvent.BUTTON2 || e.getButton() == MouseEvent.BUTTON3 || e.isAltDown()) {
+            panning = false;
+            panPending = false;
+            if (e.getButton() == MouseEvent.BUTTON2 || e.isAltDown()) {
                 panning = true;
                 updateCursor();
                 return;
@@ -739,13 +751,18 @@ public final class CanvasPanel extends JComponent {
                     prepareRotation(hit, e.getPoint());
                 } else if (junction >= 0) {
                     prepareJunctionRotation(junction, e.getPoint());
-                } else {
+                } else if (e.isShiftDown()) {
                     zoomRectActive = true;
+                } else {
+                    panPending = true;
                 }
             } else if (hit >= 0) {
                 pendingResidue = hit;
-            } else {
+                panPending = true;
+            } else if (e.isShiftDown()) {
                 zoomRectActive = true;
+            } else {
+                panPending = true;
             }
         }
 
@@ -753,16 +770,18 @@ public final class CanvasPanel extends JComponent {
         public void mouseDragged(MouseEvent e) {
             if (structure == null || pressPoint == null) return;
             if (panning) {
-                int dx = e.getX() - lastPoint.x;
-                int dy = e.getY() - lastPoint.y;
-                viewX -= dx / scale;
-                viewY -= dy / scale;
-                autoFit = false;
-                lastPoint = e.getPoint();
-                repaint();
+                panTo(e.getPoint());
                 return;
             }
             if (!movedEnough && pressPoint.distance(e.getPoint()) > 3.0) movedEnough = true;
+            if (panPending) {
+                if (!movedEnough) return;
+                panPending = false;
+                panning = true;
+                updateCursor();
+                panTo(e.getPoint());
+                return;
+            }
             if (resizePending || resizing) {
                 if (!movedEnough) return;
                 if (!gestureBegan) {
@@ -802,13 +821,24 @@ public final class CanvasPanel extends JComponent {
 
         @Override
         public void mouseReleased(MouseEvent e) {
-            if (structure == null || pressPoint == null) return;
+            if (structure == null || pressPoint == null || e.getButton() == MouseEvent.BUTTON3) return;
             if (panning) {
                 panning = false;
+                panPending = false;
                 pressPoint = null;
                 updateCursor();
                 repaint();
                 return;
+            }
+            if (panPending) {
+                panPending = false;
+                if (!e.isShiftDown() && pendingResidue < 0) {
+                    pressPoint = null;
+                    updateCursor();
+                    host.setSelection(new LinkedHashSet<>());
+                    repaint();
+                    return;
+                }
             }
             if (rotating) {
                 rotating = false;
@@ -865,7 +895,7 @@ public final class CanvasPanel extends JComponent {
                 repaint();
                 return;
             }
-            boolean clicked = !movedEnough && pendingResidue >= 0 && activeButton == MouseEvent.BUTTON1;
+            boolean clicked = !movedEnough && pendingResidue >= 0;
             int residue = pendingResidue;
             pressPoint = null;
             pendingResidue = -1;
