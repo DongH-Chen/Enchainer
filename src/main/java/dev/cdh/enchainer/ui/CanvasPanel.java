@@ -228,7 +228,7 @@ public final class CanvasPanel extends JComponent {
         double availH = max(80.0, getHeight() - 104.0);
         double worldW = max(1.0, maxX - minX);
         double worldH = max(1.0, maxY - minY);
-        scale = max(0.04, min(12.0, min(availW / worldW, availH / worldH)));
+        scale = clamp(min(availW / worldW, availH / worldH), 0.04, 12.0);
         double centerWorldX = (minX + maxX) / 2.0;
         double centerWorldY = (minY + maxY) / 2.0;
         viewX = centerWorldX - (getWidth() / 2.0) / scale;
@@ -909,7 +909,7 @@ public final class CanvasPanel extends JComponent {
         double minX = min(a.x, b.x), minY = min(a.y, b.y), maxX = max(a.x, b.x), maxY = max(a.y, b.y);
         double availW = max(80.0, getWidth() - 56.0);
         double availH = max(80.0, getHeight() - 104.0);
-        scale = max(0.04, min(16.0, min(availW / (maxX - minX), availH / (maxY - minY))));
+        scale = clamp(min(availW / (maxX - minX), availH / (maxY - minY)), 0.04, 16.0);
         viewX = (minX + maxX) / 2.0 - getWidth() / (2.0 * scale);
         viewY = (minY + maxY) / 2.0 - (72.0 + availH / 2.0) / scale;
         autoFit = false;

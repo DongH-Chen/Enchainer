@@ -19,7 +19,7 @@ dependencies {
 
 application {
     mainClass = "dev.cdh.Main"
-    applicationDefaultJvmArgs = listOf("-Xmx1g")
+    applicationDefaultJvmArgs = listOf("-Xmx500m")
     applicationName = "Enchainer"
 }
 
@@ -40,7 +40,7 @@ tasks.test {
 tasks.jar {
     group = "distribution"
     description = "Builds a self-contained runnable jar in build/libs."
-    archiveClassifier = "all"
+    archiveClassifier = "exec"
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
         attributes["Main-Class"] = "dev.cdh.Main"
@@ -63,5 +63,5 @@ tasks.register<JavaExec>("snapshot") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("dev.cdh.enchainer.ui.SnapshotTool")
     args(layout.buildDirectory.dir("snapshots").get().asFile.absolutePath)
-    jvmArgs("-Xmx1g")
+    jvmArgs("-Xmx500m")
 }

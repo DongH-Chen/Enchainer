@@ -3,13 +3,7 @@ package dev.cdh.enchainer.io;
 import dev.cdh.enchainer.model.BasePair;
 import dev.cdh.enchainer.model.RnaStructure;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Extracts RNA residues from the first PDB model and infers base pairs from
@@ -83,7 +77,7 @@ public final class PdbParser {
         StringBuilder sequence = new StringBuilder(n);
         for (Residue r : residues) sequence.append(r.base);
         int[] partners = new int[n];
-        java.util.Arrays.fill(partners, -1);
+        Arrays.fill(partners, -1);
         for (BasePair p : pairs) {
             partners[p.left()] = p.right();
             partners[p.right()] = p.left();
@@ -285,7 +279,7 @@ public final class PdbParser {
             }
             glycosidic = atoms.get("N9");
             if (glycosidic == null) glycosidic = atoms.get("N1");
-            if (glycosidic == null && !baseAtoms.isEmpty()) glycosidic = baseAtoms.get(0);
+            if (glycosidic == null && !baseAtoms.isEmpty()) glycosidic = baseAtoms.getFirst();
             normal = planeNormal(baseAtoms, baseCenter);
         }
 

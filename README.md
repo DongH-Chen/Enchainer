@@ -45,15 +45,15 @@ Enchainer 是一个面向 RNA 二级结构（RNA 2D）的桌面工作台，使�
 .\gradlew.bat run
 
 # 生成单文件可执行包
-.\gradlew.bat fatJar
-java -jar build\libs\Enchainer-1.0.0-all.jar
+.\gradlew.bat jar
+java -jar build\libs\Enchainer-1.0.0-exec.jar
 
 # 生成包含启动脚本的安装目录
 .\gradlew.bat installDist
 .\build\install\Enchainer\bin\Enchainer.bat
 
 # 直接打开一个原生工程
-java -jar build\libs\Enchainer-1.0.0-all.jar .\my-project.enchainer
+java -jar build\libs\Enchainer-1.0.0-exec.jar .\my-project.enchainer
 ```
 
 首次启动会加载内置的 **Starter collection**（6 个示例，无需联网）和一个空的 **My workspace**：
@@ -193,7 +193,7 @@ docs/screenshots/                     README 与 docs 使用的界面截图
 ```powershell
 .\gradlew.bat test          # 运行全部自动化测试
 .\gradlew.bat snapshot      # 将 UI 离屏渲染到 build\snapshots，用于视觉检查
-.\gradlew.bat build fatJar  # 完整构建与单文件包
+.\gradlew.bat build jar  # 完整构建与单文件包
 ```
 
 测试覆盖：
