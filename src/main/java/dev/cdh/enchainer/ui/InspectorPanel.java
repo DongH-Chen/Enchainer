@@ -62,7 +62,6 @@ public final class InspectorPanel extends JPanel {
     private final JLabel scopeTitle = Ui.label(tr("Whole structure", "整个结构"), 14, Font.BOLD, Ui.TEXT);
     private final JLabel scopeDetail = Ui.label("", 11, Font.PLAIN, Ui.MUTED);
     private final JComboBox<String> presetCombo = new JComboBox<>(ThemeFactory.presetNames().toArray(String[]::new));
-    private final JButton applyPresetButton = Ui.primaryButton(tr("Apply", "应用"), null, null);
     private final ColorButton fillBtn = new ColorButton(new Color(0x64748B));
     private final ColorButton strokeBtn = new ColorButton(new Color(0x334155));
     private final ColorButton backboneBtn = new ColorButton(new Color(0x94A3B8));
@@ -170,8 +169,6 @@ public final class InspectorPanel extends JPanel {
         presetCombo.setFont(Ui.font(12, Font.PLAIN));
         presetCombo.putClientProperty(FlatClientProperties.STYLE, "arc: 11;");
         presetRow.add(presetCombo, BorderLayout.CENTER);
-        applyPresetButton.setFont(Ui.font(11, Font.BOLD));
-        presetRow.add(applyPresetButton, BorderLayout.EAST);
         presetRow.setAlignmentX(LEFT_ALIGNMENT);
         presetRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         preset.add(presetRow);
@@ -427,10 +424,6 @@ public final class InspectorPanel extends JPanel {
             Object selected = presetCombo.getSelectedItem();
             if (selected != null) app.applyPreset(selected.toString());
         });
-        applyPresetButton.addActionListener(_ -> {
-            Object selected = presetCombo.getSelectedItem();
-            if (selected != null) app.applyPreset(selected.toString());
-        });
         fillBtn.setOnColorChosen(c -> {
             app.applyStylePatch(new StylePatch().withFill(c), null, true);
             refresh(false);
@@ -605,7 +598,7 @@ public final class InspectorPanel extends JPanel {
     }
 
     private void setControlsEnabled(boolean enabled) {
-        for (JComponent c : new JComponent[]{presetCombo, applyPresetButton, fillBtn, strokeBtn, backboneBtn, pairBtn,
+        for (JComponent c : new JComponent[]{presetCombo, fillBtn, strokeBtn, backboneBtn, pairBtn,
                 labelBtn, lineSlider, pairWidthSlider, radiusSlider, fontSlider, detailSlider, lettersBox, numbersBox,
                 resetStyleButton, copyThemeButton}) {
             c.setEnabled(enabled);
