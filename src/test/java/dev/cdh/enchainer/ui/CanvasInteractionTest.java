@@ -178,44 +178,12 @@ class CanvasInteractionTest {
     }
 
     @Test
-    void movingAHelixBranchRotatesItAndCreatesOneLayoutUndoStep() throws Exception {
-        RnaStructure s = app.currentStructure();
-        canvas.setTool(CanvasPanel.Tool.ROTATE);
-        Point start = canvas.residueScreenPoint(9);
-        assertNotNull(start);
-        drag(start, new Point(start.x + 55, start.y + 20));
-        assertNotEquals(0.0, s.layoutModel().helixAngle(1), "dragging the D-arm branch changes its offset");
-        assertTrue(s.canUndoLayout());
-        assertFalse(s.canUndoTheme(), "layout gestures do not touch theme history");
-        app.undoLayout();
-        assertEquals(0.0, s.layoutModel().helixAngle(1), "one drag is one undo step");
-        assertFalse(s.canUndoLayout());
-    }
-
-    @Test
     void aSimpleClickInMoveModeStillSelects() {
         RnaStructure s = app.currentStructure();
         canvas.setTool(CanvasPanel.Tool.ROTATE);
         click(0, 0);
         assertEquals(Set.of("R:0"), app.selection());
         assertTrue(s.layoutModel().isEmpty(), "a click without movement must not rotate anything");
-    }
-
-    @Test
-    void shiftDraggingInsideALoopResizesItsRingAndCreatesOneUndoStep() throws Exception {
-        RnaStructure s = app.currentStructure();
-        canvas.setTool(CanvasPanel.Tool.ROTATE);
-        Point start = canvas.residueScreenPoint(7);
-        Point far = canvas.residueScreenPoint(60);
-        assertNotNull(start);
-        assertNotNull(far);
-        shiftDrag(start, far);
-        assertNotEquals(1.0, s.layoutModel().junctionScale(1), "Shift-drag inside the central loop changes its ring size");
-        assertTrue(s.canUndoLayout());
-        assertFalse(s.canUndoTheme(), "ring resizing belongs to layout history");
-        app.undoLayout();
-        assertEquals(1.0, s.layoutModel().junctionScale(1), 1e-9, "one gesture is one undo step");
-        assertFalse(s.canUndoLayout());
     }
 
     @Test
@@ -230,29 +198,53 @@ class CanvasInteractionTest {
     }
 
     @Test
-    void leftDragPansTheCanvasAndKeepsTheSelection() throws Exception {
-        app.setSelection(Set.of("R:0"));
+    void selectModeLeftDragBoxSelectsMultipleResiduesWithoutPanning() throws Exception {
         double beforeX = field("viewX");
         double beforeY = field("viewY");
-        Point from = new Point(canvas.getWidth() - 30, 30);
-        Point to = new Point(from.x - 45, from.y + 35);
+        Point from = new Point(2, 100);
+        Point to = new Point(canvas.getWidth() - 20, canvas.getHeight() - 30);
 
         drag(from, to);
 
-        assertNotEquals(beforeX, field("viewX"), "dragging left should pan horizontally");
-        assertNotEquals(beforeY, field("viewY"), "dragging left should pan vertically");
-        assertEquals(Set.of("R:0"), app.selection(), "panning must not clear or change the selection");
+        assertEquals(beforeX, field("viewX"), "box selection must not pan horizontally");
+        assertEquals(beforeY, field("viewY"), "box selection must not pan vertically");
+        Set<String> selection = app.selection();
+        assertTrue(selection.size() > 1, "dragging in Select mode should select multiple residues");
+        assertTrue(selection.stream().allMatch(key -> key.startsWith("R:")),
+                "box selection should select base residues");
     }
 
     @Test
-    void shiftDragOnEmptyCanvasStillCreatesAZoomWindow() throws Exception {
-        double before = field("scale");
-        Point from = new Point(8, canvas.getHeight() - 8);
-        Point to = new Point(68, canvas.getHeight() - 68);
+    void shiftDragInSelectModeAddsBoxSelectedResidues() {
+        app.setSelection(Set.of("H:1"));
+        Point from = new Point(2, 100);
+        Point to = new Point(canvas.getWidth() - 20, canvas.getHeight() - 30);
 
         shiftDrag(from, to);
 
-        assertNotEquals(before, field("scale"), "Shift-drag on empty canvas should still zoom to the rectangle");
+        Set<String> selection = app.selection();
+        assertTrue(selection.contains("H:1"), "Shift-drag should keep the existing selection");
+        assertTrue(selection.stream().filter(key -> key.startsWith("R:")).count() > 1,
+                "Shift-drag should add multiple box-selected residues");
+    }
+
+    @Test
+    void moveModeLeftDragPansTheWholeCanvasWithoutRotating() throws Exception {
+        canvas.setTool(CanvasPanel.Tool.ROTATE);
+        app.setSelection(Set.of("R:0"));
+        RnaStructure s = app.currentStructure();
+        double beforeX = field("viewX");
+        double beforeY = field("viewY");
+        Point start = canvas.residueScreenPoint(9);
+        assertNotNull(start);
+
+        drag(start, new Point(start.x + 55, start.y + 20));
+
+        assertNotEquals(beforeX, field("viewX"), "dragging in Move mode should pan horizontally");
+        assertNotEquals(beforeY, field("viewY"), "dragging in Move mode should pan vertically");
+        assertEquals(Set.of("R:0"), app.selection(), "panning must keep the selection");
+        assertTrue(s.layoutModel().isEmpty(), "Move mode dragging must not rotate a branch");
+        assertFalse(s.canUndoLayout(), "panning must not create a layout undo step");
     }
 
     @Test
@@ -268,10 +260,13 @@ class CanvasInteractionTest {
 
         assertEquals(beforeX, field("viewX"), "right-drag must not pan");
         assertEquals(beforeY, field("viewY"), "right-drag must not pan vertically");
-        assertTrue(s.layoutModel().isEmpty(), "right-drag must not rotate a branch");
+        assertTrue(s.layoutModel().isEmpty(), "right-drag must not move the layout");
 
         canvas.setTool(CanvasPanel.Tool.SELECT);
         app.setSelection(Set.of());
+        rightDrag(new Point(2, 100), new Point(canvas.getWidth() - 20, canvas.getHeight() - 30));
+        assertTrue(app.selection().isEmpty(), "right-drag in Select mode must not box-select");
+        assertEquals(beforeX, field("viewX"), "right-drag in Select mode must not pan");
         rightClick(canvas.residueScreenPoint(0));
         assertTrue(app.selection().isEmpty(), "right-click must not select a residue");
     }

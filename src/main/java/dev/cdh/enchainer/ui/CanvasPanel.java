@@ -23,8 +23,8 @@ import static java.lang.Math.*;
 import static dev.cdh.enchainer.ui.I18n.tr;
 
 /**
- * Interactive RNA 2D canvas: wheel zoom, rubber-band zoom window, panning,
- * click selection (with parent escalation), and drag rotation of branches.
+ * Interactive RNA 2D canvas: wheel zoom, click selection (with parent
+ * escalation), box selection of residues in Select mode, and panning in Move mode.
  */
 public final class CanvasPanel extends JComponent {
     public enum Tool {SELECT, ROTATE}
@@ -93,31 +93,12 @@ public final class CanvasPanel extends JComponent {
 
     private Point pressPoint;
     private Point lastPoint;
-    private Rectangle zoomRect;
+    private Rectangle marqueeRect;
     private boolean panning;
     private boolean panPending;
-    private boolean zoomRectActive;
+    private boolean marqueeActive;
     private boolean movedEnough;
     private int pendingResidue = -1;
-
-    private boolean rotatePending;
-    private boolean rotating;
-    private boolean gestureBegan;
-    private int rotateKind;
-    private int rotateTargetId;
-    private double rotatePivotX;
-    private double rotatePivotY;
-    private double rotateBaseValue;
-    private double rotateLastAngle;
-    private double rotateAccum;
-
-    private boolean resizePending;
-    private boolean resizing;
-    private int resizeJunctionId;
-    private double resizePivotX;
-    private double resizePivotY;
-    private double resizeStartDistance;
-    private double resizeStartScale;
 
     private int lastClickResidue = -1;
     private long lastClickTime = 0L;
@@ -177,11 +158,7 @@ public final class CanvasPanel extends JComponent {
 
     public void setTool(Tool tool) {
         this.tool = tool == null ? Tool.SELECT : tool;
-        rotatePending = false;
-        rotating = false;
-        resizePending = false;
-        resizing = false;
-        updateCursor();
+        clearDragState();
         repaint();
     }
 
@@ -296,8 +273,8 @@ public final class CanvasPanel extends JComponent {
             }
 
             paintHeaderAndHints(g2);
-            if (hoverResidue >= 0 && !rotating) paintHover(g2);
-            paintZoomRect(g2);
+            if (hoverResidue >= 0) paintHover(g2);
+            paintMarquee(g2);
         } finally {
             g2.dispose();
         }
@@ -344,7 +321,9 @@ public final class CanvasPanel extends JComponent {
         g.drawString(clip(subtitle, sfm, panelW - 40), x + 24, y + 44);
 
         if (getWidth() > 760) {
-            String hint = tool == Tool.ROTATE ? tr("Drag a branch to rotate · Drag inside a loop to rotate · Shift-drag a loop to resize its ring", "拖拽分支旋转 · 在环内拖拽旋转圆环 · Shift-拖拽圆环调整大小") : tr("Wheel: zoom   ·   Drag: pan canvas   ·   Shift-drag empty: zoom window   ·   Shift-click: multi-select", "滚轮：缩放   ·   拖拽：平移画布   ·   Shift-拖拽空白处：框选缩放   ·   Shift-单击：多选");
+            String hint = tool == Tool.ROTATE
+                    ? tr("Drag: move canvas   ·   Click: select   ·   Wheel: zoom", "拖拽：移动画布   ·   单击：选择   ·   滚轮：缩放")
+                    : tr("Click: select   ·   Drag: box-select bases   ·   Shift-click/drag: add   ·   Wheel: zoom", "单击：选择   ·   拖拽：框选碱基   ·   Shift-单击/拖拽：加选   ·   滚轮：缩放");
             Font hintFont = Ui.font(10, Font.PLAIN);
             g.setFont(hintFont);
             FontMetrics hfm = g.getFontMetrics();
@@ -393,14 +372,14 @@ public final class CanvasPanel extends JComponent {
         g.draw(new Ellipse2D.Double(sx - radius, sy - radius, radius * 2, radius * 2));
     }
 
-    private void paintZoomRect(Graphics2D g) {
-        if (!zoomRectActive || zoomRect == null || zoomRect.width < 4 || zoomRect.height < 4) return;
+    private void paintMarquee(Graphics2D g) {
+        if (!marqueeActive || marqueeRect == null || marqueeRect.width < 4 || marqueeRect.height < 4) return;
         Color accent = new Color(0x0EA5E9);
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 24));
-        g.fill(zoomRect);
+        g.fill(marqueeRect);
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 210));
         g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, new float[]{6f, 4f}, 0f));
-        g.draw(zoomRect);
+        g.draw(marqueeRect);
     }
 
     // ------------------------------------------------------------------ hit testing & selection
@@ -552,8 +531,10 @@ public final class CanvasPanel extends JComponent {
 
     private String defaultHint() {
         if (tool == Tool.ROTATE)
-            return tr("Move tool: drag a helix branch around its parent junction, drag inside a loop to rotate it, or Shift-drag a loop to resize its ring.", "移动工具：拖拽螺旋分支绕父连接区旋转，在环内拖拽可旋转圆环，Shift-拖拽圆环可调整大小。");
-        return tr("Click a residue to select it; click it again to climb to its pair, helix, junction and branch. Shift-click adds to the selection.", "单击残基进行选择；再次点击可逐级选择碱基对、螺旋、连接区和分支。Shift-单击可加入多选。");
+            return tr("Move tool: drag to move the canvas, click a residue to select it, and use the wheel to zoom. Use the Layout tab for rotation and ring size.",
+                    "移动工具：拖拽移动画布，单击残基进行选择，滚轮缩放。旋转和圆环大小请使用“布局”标签页。");
+        return tr("Click a residue to select it; drag to box-select multiple bases. Shift-click or Shift-drag adds to the selection.",
+                "单击残基进行选择；拖拽可框选多个碱基；Shift-单击或 Shift-拖拽可加选。");
     }
 
     public String describeSelectionSummary() {
@@ -566,134 +547,13 @@ public final class CanvasPanel extends JComponent {
     private void clearDragState() {
         pressPoint = null;
         lastPoint = null;
-        zoomRect = null;
+        marqueeRect = null;
         panning = false;
         panPending = false;
-        zoomRectActive = false;
+        marqueeActive = false;
         movedEnough = false;
         pendingResidue = -1;
-        rotatePending = false;
-        rotating = false;
-        resizePending = false;
-        resizing = false;
-        gestureBegan = false;
         updateCursor();
-    }
-
-    private void prepareRotation(int residue, Point screenPoint) {
-        StructureIndex index = structure.index();
-        Point2D.Double world = screenToWorld(screenPoint);
-        int h = index.helixOfResidue(residue);
-        if (h >= 0) {
-            LayoutResult.JunctionGeometry parent = layout.junction(index.helix(h).parentJunctionId);
-            rotateKind = 0;
-            rotateTargetId = h;
-            rotatePivotX = parent.cx();
-            rotatePivotY = parent.cy();
-            rotateBaseValue = structure.layoutModel().helixAngle(h);
-        } else {
-            int j = index.junctionOfResidue(residue);
-            if (j < 0) return;
-            LayoutResult.JunctionGeometry jg = layout.junction(j);
-            rotateKind = 1;
-            rotateTargetId = j;
-            rotatePivotX = jg.cx();
-            rotatePivotY = jg.cy();
-            rotateBaseValue = structure.layoutModel().junctionAngle(j);
-        }
-        rotateLastAngle = atan2(world.y - rotatePivotY, world.x - rotatePivotX);
-        rotateAccum = 0.0;
-        rotatePending = true;
-        rotating = false;
-        resizePending = false;
-        resizing = false;
-        gestureBegan = false;
-    }
-
-    private void prepareJunctionRotation(int junctionId, Point screenPoint) {
-        StructureIndex index = structure.index();
-        if (junctionId < 0 || junctionId >= index.junctions().size()) return;
-        LayoutResult.JunctionGeometry jg = layout.junction(junctionId);
-        if (jg == null) return;
-        Point2D.Double world = screenToWorld(screenPoint);
-        rotateKind = 1;
-        rotateTargetId = junctionId;
-        rotatePivotX = jg.cx();
-        rotatePivotY = jg.cy();
-        rotateBaseValue = structure.layoutModel().junctionAngle(junctionId);
-        rotateLastAngle = atan2(world.y - rotatePivotY, world.x - rotatePivotX);
-        rotateAccum = 0.0;
-        rotatePending = true;
-        rotating = false;
-        resizePending = false;
-        resizing = false;
-        gestureBegan = false;
-    }
-
-    private void prepareResize(int junctionId, Point screenPoint) {
-        StructureIndex index = structure.index();
-        if (junctionId < 0 || junctionId >= index.junctions().size()) return;
-        LayoutResult.JunctionGeometry jg = layout.junction(junctionId);
-        if (jg == null) return;
-        Point2D.Double world = screenToWorld(screenPoint);
-        resizeJunctionId = junctionId;
-        resizePivotX = jg.cx();
-        resizePivotY = jg.cy();
-        resizeStartDistance = Math.max(1e-3, hypot(world.x - jg.cx(), world.y - jg.cy()));
-        resizeStartScale = structure.layoutModel().junctionScale(junctionId);
-        resizePending = true;
-        resizing = false;
-        rotatePending = false;
-        rotating = false;
-        gestureBegan = false;
-    }
-
-    /**
-     * Junction addressed by a drag: residue → its helix's parent junction, otherwise the smallest loop containing the point.
-     */
-    private int junctionAt(Point screenPoint, int hitResidue) {
-        StructureIndex index = structure.index();
-        if (hitResidue >= 0) {
-            int h = index.helixOfResidue(hitResidue);
-            if (h >= 0) return index.helix(h).parentJunctionId;
-            return index.junctionOfResidue(hitResidue);
-        }
-        Point2D.Double world = screenToWorld(screenPoint);
-        int best = -1;
-        double bestRadius = Double.MAX_VALUE;
-        double tolerance = 7.0 / Math.max(0.04, scale);
-        for (LayoutResult.JunctionGeometry jg : layout.junctions().values()) {
-            double d = hypot(world.x - jg.cx(), world.y - jg.cy());
-            if (d <= jg.radius() + tolerance && jg.radius() < bestRadius) {
-                best = jg.id();
-                bestRadius = jg.radius();
-            }
-        }
-        return best;
-    }
-
-    private void updateResize(Point screenPoint) {
-        Point2D.Double world = screenToWorld(screenPoint);
-        double distance = hypot(world.x - resizePivotX, world.y - resizePivotY);
-        double factor = distance / resizeStartDistance;
-        double scaleValue = Math.clamp(resizeStartScale * factor, LayoutModel.MIN_JUNCTION_SCALE, LayoutModel.MAX_JUNCTION_SCALE);
-        LayoutModel model = structure.layoutModel().copy();
-        model.setJunctionScale(resizeJunctionId, scaleValue);
-        host.previewLayout(model);
-    }
-
-    private void updateRotation(Point screenPoint) {
-        Point2D.Double world = screenToWorld(screenPoint);
-        double angle = atan2(world.y - rotatePivotY, world.x - rotatePivotX);
-        double delta = angle - rotateLastAngle;
-        while (delta > PI) delta -= PI * 2.0;
-        while (delta < -PI) delta += PI * 2.0;
-        rotateAccum += toDegrees(delta);
-        rotateLastAngle = angle;
-        LayoutModel model = structure.layoutModel().copy();
-        if (rotateKind == 0) model.setHelixAngle(rotateTargetId, rotateBaseValue + rotateAccum);
-        else model.setJunctionAngle(rotateTargetId, rotateBaseValue + rotateAccum);
-        host.previewLayout(model);
     }
 
     private void updateCursor() {
@@ -718,52 +578,47 @@ public final class CanvasPanel extends JComponent {
         repaint();
     }
 
+    private void selectResiduesInMarquee(Rectangle rect, boolean additive) {
+        LinkedHashSet<String> keys = additive ? new LinkedHashSet<>(selection) : new LinkedHashSet<>();
+        int added = 0;
+        for (int r = 0; r < structure.length(); r++) {
+            Point point = residueScreenPoint(r);
+            if (point != null && rect.contains(point) && keys.add("R:" + r)) added++;
+        }
+        host.setSelection(keys);
+        if (added == 0) {
+            host.setStatus(additive
+                    ? tr("No new residues in the selection box.", "框选区域内没有新的残基。")
+                    : tr("No residues in the selection box.", "框选区域内没有残基。"));
+        } else {
+            host.setStatus(tr("Selected " + added + (added == 1 ? " residue." : " residues."),
+                    "已选择 " + added + " 个残基。"));
+        }
+    }
+
     private final class MouseHandler extends MouseAdapter {
         @Override
         public void mousePressed(MouseEvent e) {
-            if (structure == null || e.getButton() == MouseEvent.BUTTON3) return;
+            if (structure == null) return;
+            int button = e.getButton();
+            if (button != MouseEvent.BUTTON1 && button != MouseEvent.BUTTON2) return;
             requestFocusInWindow();
             pressPoint = e.getPoint();
             lastPoint = pressPoint;
-            zoomRect = null;
+            marqueeRect = null;
             movedEnough = false;
             pendingResidue = -1;
-            rotatePending = false;
-            rotating = false;
-            resizePending = false;
-            resizing = false;
-            gestureBegan = false;
-            zoomRectActive = false;
+            marqueeActive = false;
             panning = false;
             panPending = false;
-            if (e.getButton() == MouseEvent.BUTTON2 || e.isAltDown()) {
+            if (button == MouseEvent.BUTTON2) {
                 panning = true;
                 updateCursor();
                 return;
             }
-            if (e.getButton() != MouseEvent.BUTTON1) return;
-            int hit = hitTest(e.getPoint());
-            if (tool == Tool.ROTATE) {
-                int junction = junctionAt(e.getPoint(), hit);
-                if (e.isShiftDown() && junction >= 0) {
-                    prepareResize(junction, e.getPoint());
-                } else if (hit >= 0) {
-                    prepareRotation(hit, e.getPoint());
-                } else if (junction >= 0) {
-                    prepareJunctionRotation(junction, e.getPoint());
-                } else if (e.isShiftDown()) {
-                    zoomRectActive = true;
-                } else {
-                    panPending = true;
-                }
-            } else if (hit >= 0) {
-                pendingResidue = hit;
-                panPending = true;
-            } else if (e.isShiftDown()) {
-                zoomRectActive = true;
-            } else {
-                panPending = true;
-            }
+            pendingResidue = hitTest(e.getPoint());
+            if (tool == Tool.ROTATE) panPending = true;
+            else marqueeActive = true;
         }
 
         @Override
@@ -782,46 +637,21 @@ public final class CanvasPanel extends JComponent {
                 panTo(e.getPoint());
                 return;
             }
-            if (resizePending || resizing) {
-                if (!movedEnough) return;
-                if (!gestureBegan) {
-                    gestureBegan = true;
-                    resizing = true;
-                    resizePending = false;
-                    autoFit = false;
-                    host.beginLayoutGesture();
-                }
-                updateResize(e.getPoint());
-                lastPoint = e.getPoint();
-                return;
-            }
-            if (rotatePending || rotating) {
-                if (!movedEnough) return;
-                if (!gestureBegan) {
-                    gestureBegan = true;
-                    rotating = true;
-                    rotatePending = false;
-                    autoFit = false;
-                    host.beginLayoutGesture();
-                }
-                updateRotation(e.getPoint());
-                lastPoint = e.getPoint();
-                return;
-            }
-            if (zoomRectActive && movedEnough) {
+            if (marqueeActive && movedEnough) {
                 int x = min(pressPoint.x, e.getX());
                 int y = min(pressPoint.y, e.getY());
                 int w = abs(e.getX() - pressPoint.x);
                 int h = abs(e.getY() - pressPoint.y);
-                zoomRect = new Rectangle(x, y, w, h);
-                lastPoint = e.getPoint();
+                marqueeRect = new Rectangle(x, y, w, h);
                 repaint();
             }
         }
 
         @Override
         public void mouseReleased(MouseEvent e) {
-            if (structure == null || pressPoint == null || e.getButton() == MouseEvent.BUTTON3) return;
+            if (structure == null || pressPoint == null) return;
+            int button = e.getButton();
+            if (button != MouseEvent.BUTTON1 && button != MouseEvent.BUTTON2) return;
             if (panning) {
                 panning = false;
                 panPending = false;
@@ -830,76 +660,44 @@ public final class CanvasPanel extends JComponent {
                 repaint();
                 return;
             }
+            if (marqueeActive) {
+                Rectangle rect = marqueeRect;
+                boolean dragged = movedEnough && rect != null && rect.width >= 3 && rect.height >= 3;
+                marqueeActive = false;
+                marqueeRect = null;
+                pressPoint = null;
+                if (dragged) {
+                    pendingResidue = -1;
+                    selectResiduesInMarquee(rect, e.isShiftDown());
+                } else {
+                    int residue = pendingResidue;
+                    pendingResidue = -1;
+                    if (residue >= 0) {
+                        handleResidueClick(residue, e.isShiftDown());
+                    } else if (!e.isShiftDown()) {
+                        host.setSelection(new LinkedHashSet<>());
+                    } else {
+                        host.setStatus(defaultHint());
+                    }
+                }
+                repaint();
+                return;
+            }
             if (panPending) {
                 panPending = false;
-                if (!e.isShiftDown() && pendingResidue < 0) {
-                    pressPoint = null;
-                    updateCursor();
-                    host.setSelection(new LinkedHashSet<>());
-                    repaint();
-                    return;
-                }
-            }
-            if (rotating) {
-                rotating = false;
-                rotatePending = false;
-                gestureBegan = false;
-                pressPoint = null;
-                updateCursor();
-                host.finishLayoutGesture();
-                host.setStatus(tr("Branch rotated. Use Undo Layout (Ctrl+Alt+Z) to revert.", "分支已旋转。可按 Ctrl+Alt+Z 撤销布局操作。"));
-                repaint();
-                return;
-            }
-            if (resizing) {
-                resizing = false;
-                resizePending = false;
-                gestureBegan = false;
-                pressPoint = null;
-                updateCursor();
-                host.finishLayoutGesture();
-                host.setStatus(tr("Ring J" + resizeJunctionId + " resized. Use Undo Layout (Ctrl+Alt+Z) to revert.", "圆环 J" + resizeJunctionId + " 已调整大小。可按 Ctrl+Alt+Z 撤销布局操作。"));
-                repaint();
-                return;
-            }
-            if (resizePending) {
-                resizePending = false;
-                pressPoint = null;
-                updateCursor();
-                repaint();
-                return;
-            }
-            if (rotatePending) {
-                rotatePending = false;
-                int residue = hitTest(e.getPoint());
+                int residue = pendingResidue;
+                pendingResidue = -1;
                 pressPoint = null;
                 updateCursor();
                 if (residue >= 0) handleResidueClick(residue, e.isShiftDown());
-                repaint();
-                return;
-            }
-            if (zoomRectActive) {
-                Rectangle rect = zoomRect;
-                zoomRectActive = false;
-                pressPoint = null;
-                if (movedEnough && rect != null && rect.width > 8 && rect.height > 8) {
-                    zoomToRect(rect);
-                    zoomRect = null;
-                    repaint();
-                    return;
-                }
-                zoomRect = null;
-                if (!e.isShiftDown()) host.setSelection(new LinkedHashSet<>());
+                else if (!e.isShiftDown()) host.setSelection(new LinkedHashSet<>());
                 else host.setStatus(defaultHint());
-                pressPoint = null;
                 repaint();
                 return;
             }
-            boolean clicked = !movedEnough && pendingResidue >= 0;
-            int residue = pendingResidue;
             pressPoint = null;
             pendingResidue = -1;
-            if (clicked) handleResidueClick(residue, e.isShiftDown());
+            updateCursor();
             repaint();
         }
 
@@ -931,18 +729,5 @@ public final class CanvasPanel extends JComponent {
             double factor = pow(1.12, -e.getPreciseWheelRotation());
             zoomAt(e.getPoint(), factor);
         }
-    }
-
-    private void zoomToRect(Rectangle rect) {
-        Point2D.Double a = screenToWorld(new Point(rect.x, rect.y));
-        Point2D.Double b = screenToWorld(new Point(rect.x + rect.width, rect.y + rect.height));
-        double minX = min(a.x, b.x), minY = min(a.y, b.y), maxX = max(a.x, b.x), maxY = max(a.y, b.y);
-        double availW = max(80.0, getWidth() - 56.0);
-        double availH = max(80.0, getHeight() - 104.0);
-        scale = clamp(min(availW / (maxX - minX), availH / (maxY - minY)), 0.04, 16.0);
-        viewX = (minX + maxX) / 2.0 - getWidth() / (2.0 * scale);
-        viewY = (minY + maxY) / 2.0 - (72.0 + availH / 2.0) / scale;
-        autoFit = false;
-        host.setStatus(tr("Zoomed into selection region.", "已缩放到所选区域。"));
     }
 }

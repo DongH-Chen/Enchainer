@@ -285,9 +285,8 @@ public final class InspectorPanel extends JPanel {
         buttons.add(resetBranchButton);
         card.add(buttons);
         card.add(Box.createVerticalStrut(7));
-        card.add(wrapHint(tr("Drag a helix branch in Move mode to rotate it around its parent junction. "
-                + "Drag inside a loop to rotate its child branches.",
-                "在移动模式下拖拽螺旋分支，使其绕父连接区旋转；在环内拖拽可旋转其子分支。")));
+        card.add(wrapHint(tr("Select a helix, junction, residue or branch, then rotate it around its parent with the ±15° buttons.",
+                "选择螺旋、连接区、残基或分支后，可用 ±15° 按钮让它绕父对象旋转。")));
         target.add(card);
         content.add(target, gc);
         gc.gridy++;
@@ -313,9 +312,9 @@ public final class InspectorPanel extends JPanel {
         ringButtons.add(resetRingButton);
         ringCard.add(ringButtons);
         ringCard.add(Box.createVerticalStrut(6));
-        ringCard.add(wrapHint(tr("Select a loop, junction, helix or residue. Drag the slider or Shift-drag a loop in Move mode. "
+        ringCard.add(wrapHint(tr("Select a loop, junction, helix or residue, then drag the slider to scale its ring. "
                 + "100% is the automatic radius; the range is 50%–250%.",
-                "请选择圆环、连接区、螺旋或残基。拖动滑杆，或在移动模式下 Shift-拖拽圆环。100% 为自动半径，范围 50%–250%。")));
+                "请选择圆环、连接区、螺旋或残基，然后拖动滑杆缩放圆环。100% 为自动半径，范围 50%–250%。")));
         ring.add(ringCard);
         content.add(ring, gc);
         gc.gridy++;
@@ -324,13 +323,14 @@ public final class InspectorPanel extends JPanel {
         tips.setOpaque(false);
         tips.setLayout(new BoxLayout(tips, BoxLayout.Y_AXIS));
         tips.add(Ui.sectionLabel(tr("Canvas controls", "画布操作")));
-        tips.add(tip(tr("Move tool", "移动工具"), tr("Switch from Select to Move, then drag a branch to rotate it, drag inside a loop to rotate it, "
-                + "or Shift-drag a loop to resize its ring.",
-                "切换到移动工具后，拖拽分支可旋转，在环内拖拽可旋转整个圆环，Shift-拖拽圆环可调整大小。")));
-        tips.add(tip(tr("Zoom window", "框选缩放"), tr("In Select mode, Shift-drag on empty canvas to zoom into that rectangle.",
-                "在选择模式下，Shift-拖拽空白处可缩放到该矩形区域。")));
-        tips.add(tip(tr("Pan & zoom", "平移与缩放"), tr("Left-drag pans the canvas. The mouse wheel zooms around the pointer; Shift-drag on empty canvas zooms to a rectangle.",
-                "左键拖拽可平移画布；滚轮围绕指针缩放；Shift-拖拽空白处可框选缩放。")));
+        tips.add(tip(tr("Move tool", "移动工具"), tr("Switch from Select to Move, then left-drag anywhere on the canvas to move the whole plane. "
+                + "Use the Layout tab to rotate branches or resize rings.",
+                "切换到移动工具后，在画布任意位置按住左键拖拽即可移动整个平面。旋转分支或调整圆环大小请使用“布局”标签页。")));
+        tips.add(tip(tr("Box selection", "框选碱基"), tr("In Select mode, drag on the canvas to select all residues inside the rectangle. "
+                + "Hold Shift while dragging to add them to the current selection.",
+                "在选择模式下，拖拽可选中矩形范围内的全部残基；按住 Shift 拖拽可加入当前选择集。")));
+        tips.add(tip(tr("Pan & zoom", "平移与缩放"), tr("Use the Move tool to pan the canvas. The mouse wheel zooms around the pointer.",
+                "使用移动工具拖拽可平移画布；滚轮围绕指针缩放。")));
         tips.add(tip(tr("History", "历史"), tr("Ctrl+Alt+Z undoes layout moves; Ctrl+Alt+Y redoes them. Theme history uses Ctrl+Z / Ctrl+Y.",
                 "Ctrl+Alt+Z/Y 撤销/重做布局；主题历史使用 Ctrl+Z/Y。")));
         content.add(tips, gc);

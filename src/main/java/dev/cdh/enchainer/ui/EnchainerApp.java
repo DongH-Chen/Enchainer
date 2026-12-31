@@ -249,13 +249,13 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
         selectButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         selectButton.setFont(Ui.font(12, Font.BOLD));
         selectButton.addActionListener(e -> setCanvasTool(CanvasPanel.Tool.SELECT));
-        selectButton.setToolTipText(tr("Select objects, pan by left-dragging, and Shift-drag empty canvas for a zoom window", "选择对象、左键拖拽平移，并 Shift-拖拽空白处框选缩放"));
+        selectButton.setToolTipText(tr("Click a residue to select it, or drag to box-select multiple bases; Shift-drag adds to the selection", "单击残基进行选择，或拖拽框选多个碱基；Shift-拖拽可加选"));
         moveButton = new JButton(tr("Move", "移动"), Icons.of("rotate", 15, Ui.TEXT_SOFT));
         moveButton.setFocusable(false);
         moveButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         moveButton.setFont(Ui.font(12, Font.PLAIN));
         moveButton.addActionListener(e -> setCanvasTool(CanvasPanel.Tool.ROTATE));
-        moveButton.setToolTipText(tr("Drag a helix branch or loop to rotate it; Shift-drag a loop to resize its ring", "拖拽螺旋分支或圆环进行旋转；Shift-拖拽圆环可调整大小"));
+        moveButton.setToolTipText(tr("Left-drag to move the whole canvas; rotation and ring size are available in the Layout tab", "按住鼠标左键拖拽可移动整个画布；旋转和圆环大小可在“布局”标签页调整"));
         tools.add(selectButton);
         tools.add(moveButton);
         tools.add(verticalRule());
@@ -983,7 +983,7 @@ public final class EnchainerApp extends JFrame implements CanvasPanel.Host {
     private void setCanvasTool(CanvasPanel.Tool tool) {
         canvas.setTool(tool);
         updateToolButtonStyles();
-        setStatus(tool == CanvasPanel.Tool.ROTATE ? tr("Move tool active. Drag a branch to rotate it, drag inside a loop to rotate it, or Shift-drag a loop to resize its ring.", "移动工具已启用。拖拽分支可旋转，在环内拖拽可旋转圆环，Shift-拖拽圆环可调整大小。") : tr("Select tool active. Click a residue repeatedly to climb to its pair, helix, junction and branch.", "选择工具已启用。重复点击残基可按 碱基对、螺旋、连接区、分支 逐级选择。"));
+        setStatus(tool == CanvasPanel.Tool.ROTATE ? tr("Move tool active. Left-drag to move the whole canvas; use the Layout tab for rotation and ring size.", "移动工具已启用。按住鼠标左键拖拽可移动整个画布；旋转和圆环大小请使用“布局”标签页。") : tr("Select tool active. Click a residue repeatedly to climb to its pair, helix, junction and branch, or drag to box-select multiple bases.", "选择工具已启用。重复点击残基可按 碱基对、螺旋、连接区、分支 逐级选择，也可拖拽框选多个碱基。"));
     }
 
     private void updateToolButtonStyles() {
